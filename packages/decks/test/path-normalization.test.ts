@@ -1,41 +1,42 @@
-import { readFile, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vite-plus/test";
 import { buildAssetRefs } from "../src/generator/assets";
-import { normalizeMountPath, normalizePath } from "../src/shared/path-text";
 import { createDeckPaths } from "../src/server/paths";
+import { normalizeMountPath, normalizePath } from "../src/shared/path-text";
+import { checkSourceFiles, isSyntaxNode, sourceNodes } from "./support/source-check";
 
-const srcRoot = join(import.meta.dirname, "..", "src");
 const canonical = "shared/path-text.ts";
 
 /** `^\/+|\/+$` — polynomial on a long slash run. 2bbf1eb removed it from the route map. */
-const polynomialSlashTrim = /\^\\\/\+\|\\\/\+\$/;
+const slashTrimPatterns = new Set(["^\\/+|\\/+$", "\\/+$|^\\/+"]);
 
-export function pathNormalizationViolations(source: string, file: string): string[] {
+function pathNormalizationViolations(source: string, file: string): string[] {
+  const nodes = [...sourceNodes(source, file)];
   const violations: string[] = [];
-  if (polynomialSlashTrim.test(source)) {
+  if (
+    nodes.some(
+      (node) =>
+        node.type === "RegExpLiteral" && typeof node.pattern === "string" && slashTrimPatterns.has(node.pattern),
+    )
+  ) {
     violations.push(
       `${file}: use normalizeMountPath from shared/path-text.ts. An alternation that trims slashes from both ends is polynomial on a long run of slashes.`,
     );
   }
-  if (file !== canonical && /function normalize(?:Path|MountPath)\b/.test(source)) {
+  if (
+    file.replaceAll("\\", "/") !== canonical &&
+    nodes.some(
+      (node) =>
+        node.type === "FunctionDeclaration" &&
+        isSyntaxNode(node.id) &&
+        (node.id.name === "normalizePath" || node.id.name === "normalizeMountPath"),
+    )
+  ) {
     violations.push(
       `${file}: import normalizePath and normalizeMountPath from shared/path-text.ts instead of copying them.`,
     );
   }
   return violations;
-}
-
-async function sourceFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = await Promise.all(
-    entries.map((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return sourceFiles(path);
-      return Promise.resolve(path.endsWith(".ts") && !path.endsWith(".d.ts") ? [path] : []);
-    }),
-  );
-  return files.flat();
 }
 
 describe("path normalization", () => {
@@ -62,8 +63,25 @@ describe("path normalization", () => {
   });
 
   it("rejects the slash-trim regex removed from server/paths.ts in 2bbf1eb", () => {
-    const removed = 'return `/${trimmed.replace(/^\\/+|\\/+$/g, "")}`;';
-    expect(pathNormalizationViolations(removed, "server/paths.ts").join("\n")).toContain("normalizeMountPath");
+    const removed = 'const mount = trimmed.replace(/^\\/+|\\/+$/g, "");';
+    expect(pathNormalizationViolations(removed, "server/paths.ts").join("\n")).toContain("alternation");
+  });
+
+  it("rejects the slash-trim regex with the alternatives reversed", () => {
+    const reversed = 'const mount = trimmed.replace(/\\/+$|^\\/+/g, "");';
+    expect(pathNormalizationViolations(reversed, "server/paths.ts").join("\n")).toContain("alternation");
+  });
+
+  it("allows comments and strings describing the removed slash-trim regex", () => {
+    const regex = "/^\\/+|\\/+$/g";
+    const documentation = "/* " + regex + " */\nconst example = " + JSON.stringify(regex) + ";";
+    expect(pathNormalizationViolations(documentation, "server/paths.ts")).toEqual([]);
+  });
+
+  it("allows the shared definitions with either path separator", async () => {
+    const source = await readFile(new URL("../src/shared/path-text.ts", import.meta.url), "utf8");
+    expect(pathNormalizationViolations(source, "shared/path-text.ts")).toEqual([]);
+    expect(pathNormalizationViolations(source, "shared\\path-text.ts")).toEqual([]);
   });
 
   it("rejects a second copy of the mount normalizer", () => {
@@ -75,11 +93,6 @@ describe("path normalization", () => {
   });
 
   it("keeps path normalization defined once", async () => {
-    const violations: string[] = [];
-    for (const file of await sourceFiles(srcRoot)) {
-      const source = await readFile(file, "utf8");
-      violations.push(...pathNormalizationViolations(source, relative(srcRoot, file)));
-    }
-    expect(violations).toEqual([]);
+    expect(await checkSourceFiles(pathNormalizationViolations)).toEqual([]);
   });
 });
