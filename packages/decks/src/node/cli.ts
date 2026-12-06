@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { compileDecks } from "./index";
 import { loadDecksConfig } from "./config";
+import { dirname, normalizePath } from "./path-utils";
 
 export interface RunHonoDecksCliInput {
   argv: string[];
@@ -382,16 +383,4 @@ function normalizeOutputFile(path: string): string {
     throw new Error("File must be a relative path inside the current working directory");
   }
   return normalized;
-}
-
-function normalizePath(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .replace(/^\.\/+/, "")
-    .replace(/\/+/g, "/");
-}
-
-function dirname(path: string): string {
-  const normalized = normalizePath(path);
-  return normalized.includes("/") ? normalized.slice(0, normalized.lastIndexOf("/")) : ".";
 }

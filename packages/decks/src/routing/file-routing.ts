@@ -1,4 +1,5 @@
 import type { DeckKind } from "../deck/model";
+import { normalizePath } from "../shared/path-text";
 
 export interface ResolvedDeckFile {
   slug: string;
@@ -81,11 +82,4 @@ function assertInsideRoot(path: string, root: string): void {
   if (path !== root && !path.startsWith(`${root}/`)) {
     throw new Error(`Deck path is outside ${root}: ${path}`);
   }
-}
-
-function normalizePath(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .replace(/^\.\/+/, "")
-    .replace(/\/+/g, "/");
 }

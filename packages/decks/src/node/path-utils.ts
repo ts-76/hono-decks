@@ -1,21 +1,7 @@
 import { relative } from "node:path";
+import { dirname, normalizePath } from "../shared/path-text";
 
-export function dirname(path: string): string {
-  const normalized = normalizePath(path);
-  return normalized.includes("/") ? normalized.slice(0, normalized.lastIndexOf("/")) : ".";
-}
-
-export function normalizeMountPath(value: string): string {
-  const withLeadingSlash = value.startsWith("/") ? value : `/${value}`;
-  return withLeadingSlash.replace(/\/$/, "");
-}
-
-export function normalizePath(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .replace(/^\.\/+/, "")
-    .replace(/\/+/g, "/");
-}
+export { dirname, normalizePath };
 
 export function normalizeDeckRoot(root: string): string {
   const normalized = normalizeRelativePath(root, "Deck root").replace(/\/$/, "");
