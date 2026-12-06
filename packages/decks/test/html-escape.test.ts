@@ -1,46 +1,71 @@
-import { readFile, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
-import { decodeHtmlEntities, escapeHtml } from "../src/shared/html";
 import { decksRouter } from "../src/server/router";
+import { decodeHtmlEntities, escapeHtml } from "../src/shared/html";
 import { manifestDeckSource } from "../src/source/manifest-source";
 import { deck } from "./support/router-fixtures";
+import { checkSourceFiles, isSyntaxNode, sourceNodes, type SyntaxNode } from "./support/source-check";
 
-const srcRoot = join(import.meta.dirname, "..", "src");
 const canonical = "shared/html.ts";
+const decodedEntities = new Map([
+  ["&quot;", '"'],
+  ["&#39;", "'"],
+  ["&lt;", "<"],
+  ["&gt;", ">"],
+]);
 
-export function htmlEscapeViolations(source: string, file: string): string[] {
+function stringLiteral(node: unknown): string | undefined {
+  if (isSyntaxNode(node) && node.type === "StringLiteral" && typeof node.value === "string") return node.value;
+}
+
+function replaceAllCall(node: SyntaxNode) {
+  if (node.type !== "CallExpression" || !isSyntaxNode(node.callee) || node.callee.type !== "MemberExpression") return;
+  const { object, property, computed } = node.callee;
+  if (!isSyntaxNode(object) || !isSyntaxNode(property) || !Array.isArray(node.arguments)) return;
+  const method = computed ? stringLiteral(property) : property.type === "Identifier" && property.name;
+  if (method !== "replaceAll") return;
+  const [from, to] = node.arguments;
+  return { receiver: object, from: stringLiteral(from), to: stringLiteral(to) };
+}
+
+function decodesAmpBefore(node: SyntaxNode): boolean {
+  // Walk only calls on this receiver. Other expressions and functions have their own chains.
+  for (let call = replaceAllCall(node); call; call = replaceAllCall(call.receiver)) {
+    if (call.from === "&amp;" && call.to === "&") return true;
+  }
+  return false;
+}
+
+function htmlEscapeViolations(source: string, file: string): string[] {
+  let handRolled = false;
+  let ampDecodedEarly = false;
+  const isCanonical = file.replaceAll("\\", "/") === canonical;
+  for (const node of sourceNodes(source, file)) {
+    if (!isCanonical && node.type === "FunctionDeclaration" && isSyntaxNode(node.id) && node.id.name === "escapeHtml") {
+      handRolled = true;
+    }
+    const call = replaceAllCall(node);
+    if (!call) continue;
+    if ((call.from === "&" && call.to === "&amp;") || (call.from === "<" && call.to === "&lt;")) {
+      handRolled = true;
+    }
+    if (call.from !== undefined && call.to !== undefined && decodedEntities.get(call.from) === call.to) {
+      ampDecodedEarly ||= decodesAmpBefore(call.receiver);
+    }
+  }
+
   const violations: string[] = [];
-  const handRolled =
-    source.includes('.replaceAll("&", "&amp;")') ||
-    source.includes('.replaceAll("<", "&lt;")') ||
-    (file !== canonical && /function escapeHtml\b/.test(source));
   if (handRolled) {
     violations.push(
       `${file}: use escapeHtml from shared/html.ts. Copied encoders drifted, and some omitted apostrophes.`,
     );
   }
-  const amp = source.indexOf('.replaceAll("&amp;", "&")');
-  const quot = source.indexOf('.replaceAll("&quot;"');
-  if (amp !== -1 && quot !== -1 && amp < quot) {
+  if (ampDecodedEarly) {
     violations.push(
-      `${file}: decode &amp; last, as decodeHtmlEntities does in shared/html.ts. Decoding it first turns &amp;quot; into a quote.`,
+      `${file}: decode &amp; last, as decodeHtmlEntities does in shared/html.ts. Decoding it first can decode a nested entity.`,
     );
   }
   return violations;
-}
-
-async function sourceFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = await Promise.all(
-    entries.map((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return sourceFiles(path);
-      return Promise.resolve(path.endsWith(".ts") && !path.endsWith(".d.ts") ? [path] : []);
-    }),
-  );
-  return files.flat();
 }
 
 describe("HTML escaping", () => {
@@ -85,11 +110,34 @@ describe("HTML escaping", () => {
     expect(htmlEscapeViolations(copy, "server/viewer.ts").join("\n")).toContain("shared/html.ts");
   });
 
+  it("rejects a hand-rolled encoder with single-quoted values, regardless of function name", () => {
+    const encoder = "const encode = (value: string) => value.replaceAll( '&', '&amp;' );";
+    expect(htmlEscapeViolations(encoder, "server/viewer.ts")).toEqual([
+      "server/viewer.ts: use escapeHtml from shared/html.ts. Copied encoders drifted, and some omitted apostrophes.",
+    ]);
+  });
+
+  it("allows independent replacements, even in the same function", () => {
+    const independent = `function decode(first: string, second: string) {
+  return [first.replaceAll("&amp;", "&"), second.replaceAll("&quot;", '"')];
+}
+function decodeAmp(value: string) { return value.replaceAll("&amp;", "&"); }
+function decodeQuote(value: string) { return value.replaceAll("&quot;", '"'); }`;
+    expect(htmlEscapeViolations(independent, "node/ogp.ts")).toEqual([]);
+  });
+
+  it("allows the correct replacement order and ignores an example in a comment", () => {
+    const source = `// value.replaceAll("&amp;", "&").replaceAll("&quot;", '"');
+const decode = (value: string) => value.replaceAll("&quot;", '"').replaceAll("&amp;", "&");`;
+    expect(htmlEscapeViolations(source, "node/ogp.ts")).toEqual([]);
+  });
+
+  it("rejects decoding ampersands before a different entity on the same chain", () => {
+    const source = "const decode = (value: string) => value['replaceAll']('&amp;', '&').replaceAll('&lt;', '<');";
+    expect(htmlEscapeViolations(source, "node/ogp.ts").join("\n")).toContain("decode &amp; last");
+  });
+
   it("keeps HTML escaping defined once", async () => {
-    const violations: string[] = [];
-    for (const file of await sourceFiles(srcRoot)) {
-      violations.push(...htmlEscapeViolations(await readFile(file, "utf8"), relative(srcRoot, file)));
-    }
-    expect(violations).toEqual([]);
+    expect(await checkSourceFiles(htmlEscapeViolations)).toEqual([]);
   });
 });
