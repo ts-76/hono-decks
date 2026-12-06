@@ -1,4 +1,5 @@
 import { resolveMessages, formatMessage, formatSlideCount, type DeckMessageOverrides } from "../shared/messages";
+import { escapeHtml } from "../shared/html";
 import type { CompiledDeck } from "../deck/model";
 import { documentNonceAttribute, type ResolvedDeckDocument } from "../server/document";
 import { renderCompiledSlideAsync } from "./compiled-render";
@@ -148,8 +149,4 @@ function renderOverviewScript(nonce?: string): string {
   }
 })();
   </script>`;
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }

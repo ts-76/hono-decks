@@ -1,3 +1,5 @@
+import { escapeHtml } from "../shared/html";
+
 export const VIEWER_STATE_MESSAGE_TYPE = "hono-decks:state";
 export const VIEWER_KEY_MESSAGE_TYPE = "hono-decks:key";
 export const VIEWER_COMMAND_MESSAGE_TYPE = "hono-decks:command";
@@ -240,8 +242,4 @@ export function renderViewerScript(nonce?: string): string {
   }
 })();
   </script>`;
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
