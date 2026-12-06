@@ -1,3 +1,4 @@
+import { escapeHtml } from "../shared/html";
 import type { SlideBlock, SlidePropValue, TableAlign } from "../shared/types";
 
 export function renderBlock(block: SlideBlock): string {
@@ -74,13 +75,4 @@ function inline(text: string): string {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/~~([^~]+)~~/g, "<del>$1</del>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }

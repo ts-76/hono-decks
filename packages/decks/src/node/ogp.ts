@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "../shared/html";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { LinkCardOgpMetadata } from "../generator/mdx-module-generator";
@@ -213,15 +214,6 @@ function absoluteUrl(value: string | undefined, base: string): string | undefine
   } catch {
     return value;
   }
-}
-
-function decodeHtmlEntities(value: string): string {
-  return value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
 }
 
 function isHttpUrl(value: string): boolean {

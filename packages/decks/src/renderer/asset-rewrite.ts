@@ -1,4 +1,5 @@
 import type { AssetRef } from "../deck/model";
+import { decodeHtmlEntities as decodeHtml, escapeHtml } from "../shared/html";
 
 export function rewriteLocalAssetUrls(html: string, assets: AssetRef[]): string {
   const localAssets = assets.filter((asset) => asset.type === "local");
@@ -52,22 +53,4 @@ function localAssetRelativePath(asset: AssetRef): string {
 
 function escapeCssUrl(value: string): string {
   return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function decodeHtml(value: string): string {
-  return value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
 }
