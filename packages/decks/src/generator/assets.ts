@@ -1,5 +1,6 @@
 import { contentTypeForPath } from "../deck/assets";
 import type { AssetRef } from "../deck/model";
+import { normalizeMountPath, normalizePath } from "../shared/path-text";
 
 export interface BuildAssetRefsInput {
   root: string;
@@ -12,14 +13,12 @@ export async function buildAssetRefs(
   assetPaths: string[],
   input: BuildAssetRefsInput,
 ): Promise<AssetRef[]> {
+  const mount = normalizeMountPath(input.mountPath ?? `/${input.root}`);
+  const base = mount === "/" ? "" : mount;
   return Promise.all(
     assetPaths.map(async (sourcePath) => ({
       sourcePath,
-      publicPath: `${normalizeMountPath(input.mountPath ?? `/${input.root}`)}/${encodeURIComponent(slug)}/assets/${assetName(
-        sourcePath,
-        input.root,
-        slug,
-      )}`,
+      publicPath: `${base}/${encodeURIComponent(slug)}/assets/${assetName(sourcePath, input.root, slug)}`,
       type: "local" as const,
       contentType: contentTypeForPath(sourcePath),
       body: input.readBinary ? ((await input.readBinary(sourcePath)) as BodyInit) : undefined,
@@ -42,16 +41,4 @@ function assetName(sourcePath: string, root: string, slug: string): string {
     ? normalizedPath.slice(prefix.length)
     : (normalizedPath.split("/").at(-1) ?? normalizedPath);
   return relative.split("/").map(encodeURIComponent).join("/");
-}
-
-function normalizeMountPath(value: string): string {
-  const withLeadingSlash = value.startsWith("/") ? value : `/${value}`;
-  return withLeadingSlash.replace(/\/$/, "");
-}
-
-function normalizePath(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .replace(/^\.\/+/, "")
-    .replace(/\/+/g, "/");
 }

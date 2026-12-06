@@ -1,4 +1,7 @@
 import type { AssetRef } from "../../deck/model";
+import { dirname, normalizePath } from "../../shared/path-text";
+
+export { dirname };
 
 export function rewriteAssetUrls(source: string, assets: AssetRef[]): string {
   let result = source;
@@ -26,12 +29,6 @@ export function componentImportPath(outDir: string, sourcePath: string | undefin
   return toRelativeImportPath(outDir, source);
 }
 
-export function dirname(path: string): string {
-  const normalized = normalizePath(path);
-  const index = normalized.lastIndexOf("/");
-  return index === -1 ? "." : normalized.slice(0, index);
-}
-
 function localAssetRelativePath(sourcePath: string): string {
   const marker = "/assets/";
   const normalized = normalizePath(sourcePath);
@@ -39,13 +36,6 @@ function localAssetRelativePath(sourcePath: string): string {
   return markerIndex === -1
     ? (normalized.split("/").at(-1) ?? normalized)
     : normalized.slice(markerIndex + marker.length);
-}
-
-function normalizePath(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .replace(/^\.\/+/, "")
-    .replace(/\/+/g, "/");
 }
 
 function toRelativeImportPath(fromDir: string, target: string): string {

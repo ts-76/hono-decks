@@ -1,3 +1,7 @@
+import { normalizeMountPath } from "../shared/path-text";
+
+export { normalizeMountPath };
+
 /** All public URLs for one deck. */
 export interface DeckPaths {
   viewer: string;
@@ -30,15 +34,4 @@ export function createDeckPaths(mountPath: string, slug: string): DeckPaths {
     ogImage: `${viewer}/og.png`,
     assets: `${viewer}/assets`,
   };
-}
-
-/** Normalizes a configured mount path to one leading slash and no trailing slash. */
-export function normalizeMountPath(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed === "/") return "/";
-  let start = 0;
-  let end = trimmed.length;
-  while (trimmed[start] === "/") start += 1;
-  while (end > start && trimmed[end - 1] === "/") end -= 1;
-  return `/${trimmed.slice(start, end)}`;
 }
