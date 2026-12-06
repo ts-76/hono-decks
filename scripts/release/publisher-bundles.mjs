@@ -1,4 +1,41 @@
 import assert from "node:assert/strict";
+import { posix as path } from "node:path";
+
+// The four tar bundles are self-contained. Compare each embedded source by
+// path and content with the individual module maps from the pinned archive.
+function verifyTarBundles(files) {
+  const prefix = "node_modules/tar/";
+  const references = new Map();
+  for (const [file, text] of files) {
+    if (!file.startsWith(prefix) || !file.endsWith(".js.map") || file.endsWith(".min.js.map")) continue;
+    const map = JSON.parse(text);
+    for (const [index, source] of map.sources.entries()) {
+      const resolved = path.join(path.dirname(file), source);
+      const contents = references.get(resolved) ?? new Set();
+      contents.add(map.sourcesContent?.[index]);
+      references.set(resolved, contents);
+    }
+  }
+  let embedded = 0;
+  for (const format of ["commonjs", "esm"]) {
+    for (const directory of ["", "server/"]) {
+      const bundle = `${prefix}dist/${format}/${directory}index.min.js`;
+      assert.ok(files.has(bundle) && files.has(bundle + ".map"), `Missing tar bundle: ${bundle}`);
+      const map = JSON.parse(files.get(bundle + ".map"));
+      assert.ok(Array.isArray(map.sources) && map.sources.length, `Empty tar map: ${bundle}`);
+      assert.equal(map.sources.length, map.sourcesContent?.length, `Missing source content: ${bundle}`);
+      for (const [index, source] of map.sources.entries()) {
+        const resolved = path.join(path.dirname(bundle), source);
+        const content = map.sourcesContent[index];
+        assert.ok(!path.isAbsolute(source) && resolved.startsWith(prefix), `Unknown tar source path: ${source}`);
+        assert.ok(typeof content === "string" && content.length, `Missing bundled source: ${source}`);
+        assert.ok(references.get(resolved)?.has(content), `Bundled tar source differs: ${source}`);
+        embedded++;
+      }
+    }
+  }
+  return embedded;
+}
 
 // Some upstream packages distribute bundled JS as their default entrypoint.
 // Their source maps identify the embedded sources, which must match the exact
@@ -29,6 +66,7 @@ export function verifyPublisherBundles(files, inventory) {
       embedded++;
     }
   }
+  if (names.has("tar")) embedded += verifyTarBundles(files);
   assert.ok(embedded, "Expected bundled publisher sources were not inspected");
   return embedded;
 }
