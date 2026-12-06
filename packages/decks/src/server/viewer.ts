@@ -1,4 +1,5 @@
 import { enMessages } from "../shared/messages";
+import { safeFilename } from "../shared/edge";
 import { viewerMessages, remoteMessages } from "../shared/messages";
 import {
   resolveMessages,
@@ -639,14 +640,6 @@ function renderViewerTocHtml(slides: DeckTocItem[], messages: DeckMessages): str
 
 function escapeHtml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-
-function safeFilename(value: string): string {
-  const normalized = value
-    .trim()
-    .replaceAll(/[^a-zA-Z0-9._-]+/g, "-")
-    .replaceAll(/^-+|-+$/g, "");
-  return normalized || "deck";
 }
 
 function buildViewerControlDefaults(context: DeckViewerControlsContext): DeckViewerControlDefaults {

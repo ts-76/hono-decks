@@ -1,4 +1,5 @@
 import { formatMessage, resolveMessages, type DeckMessages } from "../shared/messages";
+import { stripEdges } from "../shared/edge";
 import { Fragment, jsx } from "hono/jsx/jsx-runtime";
 import { HtmlEscapedCallbackPhase, resolveCallback } from "hono/utils/html";
 import type { Child } from "hono/jsx";
@@ -358,12 +359,7 @@ function fireAtProp(value: unknown): string | undefined {
 }
 
 function safeToken(value: string): string {
-  return (
-    value
-      .trim()
-      .replace(/[^A-Za-z0-9_-]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "text"
-  );
+  return stripEdges(value.trim().replace(/[^A-Za-z0-9_-]+/g, "-"), "-") || "text";
 }
 
 function safeAspectRatio(value: string): string {
