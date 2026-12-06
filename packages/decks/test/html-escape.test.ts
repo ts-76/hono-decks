@@ -76,14 +76,6 @@ describe("HTML escaping", () => {
 }`;
     expect(htmlEscapeViolations(removed, "node/ogp.ts").join("\n")).toContain("decode &amp; last");
     expect(decodeHtmlEntities("&amp;quot;")).toBe("&quot;");
-    expect(
-      "&amp;quot;"
-        .replaceAll("&amp;", "&")
-        .replaceAll("&quot;", '"')
-        .replaceAll("&#39;", "'")
-        .replaceAll("&lt;", "<")
-        .replaceAll("&gt;", ">"),
-    ).toBe('"');
   });
 
   it("rejects the apostrophe-free encoder copied in viewer.ts", () => {
