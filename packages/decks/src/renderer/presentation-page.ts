@@ -1,4 +1,5 @@
 import { epochNow, formatClock, formatTalkTime, resolveTimerDisplay, talkPace, talkPlan } from "../shared/talk-time";
+import { escapeHtml } from "../shared/html";
 import type { TalkTimerDisplay } from "../deck/model";
 import { enMessages } from "../shared/messages";
 import { parseDuration } from "../deck/duration";
@@ -555,13 +556,4 @@ function renderPresenterScript(
   });
 })();
 </script>`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }

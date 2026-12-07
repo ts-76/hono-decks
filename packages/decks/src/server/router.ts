@@ -1,3 +1,4 @@
+import { escapeHtml } from "../shared/html";
 import { resolveTimerDisplay, talkPlan } from "../shared/talk-time";
 import type { TalkTimerDisplay } from "../deck/model";
 import { parseDuration } from "../deck/duration";
@@ -882,10 +883,6 @@ async function resolveRouterDocument<E extends Env>(
     },
     options.document,
   );
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 function formatErrorMessage(error: unknown): string {

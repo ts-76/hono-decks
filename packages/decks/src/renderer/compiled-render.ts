@@ -1,4 +1,5 @@
 import { RenderError } from "../deck/model";
+import { escapeHtml } from "../shared/html";
 import type { AssetRef, CompiledDeck, CompiledSlide } from "../deck/model";
 import { backgroundStyle, resolveAssetUrl, rewriteLocalAssetUrls } from "./asset-rewrite";
 import {
@@ -208,15 +209,6 @@ function normalizeComponents(
 
 function safeClass(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 function formatErrorMessage(error: unknown): string {

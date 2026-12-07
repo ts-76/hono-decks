@@ -1,4 +1,5 @@
 import type { Context, Env } from "hono";
+import { escapeHtml } from "../shared/html";
 import type { CompiledDeck } from "../deck/model";
 import type { DeckRenderable, MaybePromise } from "../renderer/compiled-render";
 import { renderJsxValue } from "../renderer/jsx-renderer";
@@ -79,13 +80,4 @@ async function resolveDocumentValue<E extends Env, T>(
   return typeof value === "function"
     ? await (value as (input: DeckDocumentRenderInput<E>) => MaybePromise<T>)(input)
     : await value;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }

@@ -1,5 +1,6 @@
 import type { Context, Env } from "hono";
 import type { CompiledDeck, DeckSource } from "../deck/model";
+import { safeFilename } from "../shared/edge";
 import type { MaybePromise } from "../renderer/compiled-render";
 import { stripPathSuffix } from "./path-utils";
 import { createDeckPaths, type DeckPaths } from "./paths";
@@ -184,14 +185,4 @@ function exportOptionObject(
 
 function recordValue(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function safeFilename(value: string): string {
-  const sanitized = value.trim().replaceAll(/[^a-zA-Z0-9._-]+/g, "-");
-  let start = 0;
-  let end = sanitized.length;
-  while (sanitized[start] === "-") start += 1;
-  while (end > start && sanitized[end - 1] === "-") end -= 1;
-  const normalized = sanitized.slice(start, end);
-  return normalized || "deck";
 }

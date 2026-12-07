@@ -1,4 +1,5 @@
 import { codeToHtml } from "shiki";
+import { stripEdges } from "../../shared/edge";
 import type { LinkCardOgpMetadata } from "./ogp";
 
 export interface MarkdownNode {
@@ -288,13 +289,7 @@ function fireListItemAt(at: string | undefined, every: number, itemIndex: number
 }
 
 function fireEffectToken(value: string): string {
-  return (
-    value
-      .trim()
-      .replace(/[^A-Za-z0-9_-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .toLowerCase() || "fade"
-  );
+  return stripEdges(value.trim().replace(/[^A-Za-z0-9_-]+/g, "-"), "-").toLowerCase() || "fade";
 }
 
 function unknownDirectiveFallback(node: MarkdownNode): MarkdownNode | undefined {

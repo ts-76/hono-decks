@@ -1,3 +1,4 @@
+import { escapeHtml } from "../shared/html";
 import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./presentation-style";
 import { documentNonceAttribute } from "../server/document";
 
@@ -743,13 +744,4 @@ export function renderPresentationScript(nonce?: string): string {
   show(initialState.index, initialState.stepIndex);
 })();
 </script>`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }

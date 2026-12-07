@@ -1,3 +1,5 @@
+import { safeFilename } from "../shared/edge";
+import { escapeHtml } from "../shared/html";
 import { enMessages } from "../shared/messages";
 import { viewerMessages, remoteMessages } from "../shared/messages";
 import {
@@ -635,18 +637,6 @@ function renderViewerTocHtml(slides: DeckTocItem[], messages: DeckMessages): str
     )
     .join("");
   return `<nav class="hono-decks-viewer-toc" data-hono-decks-toc aria-label="${escapeHtml(messages.slideNavigation)}"><ol>${items}</ol></nav>`;
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-
-function safeFilename(value: string): string {
-  const normalized = value
-    .trim()
-    .replaceAll(/[^a-zA-Z0-9._-]+/g, "-")
-    .replaceAll(/^-+|-+$/g, "");
-  return normalized || "deck";
 }
 
 function buildViewerControlDefaults(context: DeckViewerControlsContext): DeckViewerControlDefaults {
