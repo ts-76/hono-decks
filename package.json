@@ -32,7 +32,8 @@
     "lint": "vp lint",
     "typecheck": "bun run --filter hono-decks --filter '@hono-decks/*' typecheck",
     "test": "bun run --filter hono-decks --filter '@hono-decks/*' test",
-    "check": "bun run build && bun run generate && vp check && bun run typecheck && bun run test && bun run --cwd packages/decks test:dist && bun run build:ogp && bun run build:docs && node --test scripts/release-notes.test.mjs",
+    "check:catalog": "node scripts/check-workspace-catalog.mjs",
+    "check": "bun run check:catalog && bun run build && bun run generate && vp check && bun run typecheck && bun run test && bun run --cwd packages/decks test:dist && bun run build:ogp && bun run build:docs && node --test scripts/check-workspace-catalog.test.mjs scripts/release-notes.test.mjs",
     "dev:docs": "bun run --cwd docs dev",
     "build:docs": "bun run --cwd docs build",
     "deploy:docs": "bun run --cwd docs deploy"
