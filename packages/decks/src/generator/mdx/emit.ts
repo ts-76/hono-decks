@@ -9,6 +9,7 @@ export interface EmitModuleDecksRouterInput {
   mountPath?: string;
   /** Development live-reload event stream, set only by the Vite dev server. */
   liveReloadPath?: string;
+  devRevision?: string;
 }
 
 /** Emits `generated/decks.ts`: compiled deck data plus the `createDecks()` entry point. */
@@ -29,6 +30,7 @@ export function emitModuleDecksRouter(input: EmitModuleDecksRouterInput): string
     "mountPath",
     "decks: compiledDecks",
     "clientBundle: decksClientEntry",
+    ...(input.devRevision ? [`devRevision: ${JSON.stringify(input.devRevision)}`] : []),
     ...(input.liveReloadPath ? [`liveReloadPath: ${JSON.stringify(input.liveReloadPath)}`] : []),
   ];
 

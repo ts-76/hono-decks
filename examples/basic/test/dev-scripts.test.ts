@@ -7,11 +7,8 @@ describe("development scripts", () => {
       scripts: Record<string, string>;
       dependencies: Record<string, string>;
     };
-    const publishedPackage = JSON.parse(
-      await readFile(new URL("../../../packages/decks/package.json", import.meta.url), "utf8"),
-    ) as { version: string };
 
-    expect(packageJson.dependencies["hono-decks"]).toBe(publishedPackage.version);
+    expect(packageJson.dependencies["hono-decks"]).toBe("^2.3.0");
     expect(packageJson.scripts["decks:compile"]).toBe("hono-decks compile");
     expect(packageJson.scripts["decks:compile:hook"]).toBe("hono-decks compile");
     expect(packageJson.scripts["decks:watch"]).toBeUndefined();

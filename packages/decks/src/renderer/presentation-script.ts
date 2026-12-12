@@ -2,6 +2,27 @@ import { escapeHtml } from "../shared/html";
 import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./presentation-style";
 import { documentNonceAttribute } from "../server/document";
 
+export function renderDevRevisionScript(revision: string, nonce?: string): string {
+  if (!/^[a-f0-9]{64}$/.test(revision)) return "";
+  return `<script${documentNonceAttribute(nonce)}>
+(() => {
+  async function check() {
+    try {
+      if (!document.hidden) {
+        const response = await fetch(location.href, {
+          method: "HEAD", cache: "no-store", redirect: "error", headers: { "X-Decks-Revision": "1" }
+        });
+        const next = response.headers.get("X-Decks-Revision");
+        if (response.status === 204 && next && next !== "${revision}") return location.reload();
+      }
+    } catch { /* The local server may be restarting. */ }
+    setTimeout(check, 1200);
+  }
+  setTimeout(check, 1200);
+})();
+</script>`;
+}
+
 export function renderLiveReloadScript(eventsPath: string, nonce?: string): string {
   return `<script${documentNonceAttribute(nonce)}>
 (() => {

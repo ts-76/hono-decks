@@ -101,7 +101,7 @@
   },
   "devDependencies": {
     "@tanstack/intent": "^0.5.5",
-    "hono": "^4.13.23",
+    "hono": "5.0.2",
     "honox": "0.1.63",
     "vite": "catalog:",
     "vite-plus": "catalog:"

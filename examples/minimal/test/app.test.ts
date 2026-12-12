@@ -19,13 +19,10 @@ describe("minimal example", () => {
       scripts: Record<string, string>;
       dependencies: Record<string, string>;
     };
-    const publishedPackage = JSON.parse(
-      await readFile(new URL("../../../packages/decks/package.json", import.meta.url), "utf8"),
-    ) as { version: string };
 
     expect(generated).toContain('from "hono-decks"');
     expect(generated).not.toContain("hono-decks/runtime");
-    expect(packageJson.dependencies["hono-decks"]).toBe(publishedPackage.version);
+    expect(packageJson.dependencies["hono-decks"]).toBe("^2.3.0");
     expect(packageJson.scripts.dev).toBe("cf dev");
     expect(packageJson.scripts.deploy).toBe("cf deploy");
     expect(packageJson.scripts["deploy:production"]).toBe("cf deploy --mode production");

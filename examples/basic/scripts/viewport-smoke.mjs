@@ -70,16 +70,17 @@ try {
 async function runEmbeddedViewerCheck() {
   await agent(["--session", session, "open", `${baseUrl}/decks/sample/embed`]);
   await agent(["--session", session, "set", "viewport", "800", "450"]);
-  await sleep(500);
-
-  const initial = await evalJson(embeddedViewerStateScript());
+  await agent(["--session", session, "press", "Tab"]);
+  const initial = await waitForEmbeddedViewerState(
+    (state) => state.initialized && state.viewportFocusVisible && state.fillsViewport,
+  );
   if (
     !initial.initialized ||
     !initial.hasScopedStyle ||
     !initial.hasRuntime ||
     !initial.externalDocument ||
     initial.hasSampleChrome ||
-    !initial.navigationFocusVisible ||
+    !initial.viewportFocusVisible ||
     !initial.fillsViewport ||
     initial.overflowsDocument ||
     initial.ratio < 1.75 ||
@@ -88,13 +89,7 @@ async function runEmbeddedViewerCheck() {
     throw new Error(`embedded viewer did not initialize: ${JSON.stringify(initial)}`);
   }
 
-  await evalJson(`(() => {
-    const next = document.querySelector('[data-hono-decks-mobile-navigation="next"]');
-    if (!(next instanceof HTMLButtonElement)) throw new Error("missing embedded next navigation layer");
-    next.click();
-    return { ok: true };
-  })()`);
-
+  await agent(["--session", session, "press", "ArrowRight"]);
   const advanced = await waitForEmbeddedViewerState((state) => state.slide === "2" && state.activeSlide === "1");
   if (advanced.slide !== "2" || advanced.activeSlide !== "1") {
     throw new Error(`embedded viewer navigation did not advance: ${JSON.stringify(advanced)}`);
@@ -438,8 +433,8 @@ function embeddedViewerStateScript() {
     const viewport = root?.querySelector("[data-viewer-viewport]");
     const iframe = root?.querySelector("iframe");
     const activeSlide = iframe?.contentDocument?.querySelector(".slide:not([hidden])");
-    const navigationLayer = root?.querySelector('[data-hono-decks-mobile-navigation="next"]');
-    navigationLayer?.focus();
+    // Desktop hides the touch-only navigation buttons. The viewport receives keyboard events.
+    viewport?.focus();
     const bounds = viewport?.getBoundingClientRect();
     const rootBounds = root?.getBoundingClientRect();
     return {
@@ -448,7 +443,7 @@ function embeddedViewerStateScript() {
       hasRuntime: Boolean(document.querySelector("[data-hono-decks-viewer-runtime]")),
       externalDocument: document.documentElement.hasAttribute("data-hono-decks-external-embed-document"),
       hasSampleChrome: Boolean(document.querySelector(".sample-page-header, [data-sample-layout]")),
-      navigationFocusVisible: navigationLayer instanceof HTMLButtonElement && getComputedStyle(navigationLayer).outlineStyle !== "none",
+      viewportFocusVisible: viewport instanceof HTMLElement && viewport.matches(":focus-visible") && getComputedStyle(viewport).outlineStyle !== "none",
       fillsViewport: Boolean(rootBounds && Math.abs(rootBounds.width - innerWidth) <= 1 && Math.abs(rootBounds.height - innerHeight) <= 1),
       overflowsDocument: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1,
       ratio: bounds && bounds.height ? bounds.width / bounds.height : 0,

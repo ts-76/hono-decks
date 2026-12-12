@@ -7,7 +7,7 @@ workspace members. Install the built hono-decks tarball, then run
 Use the ordinary `npm run dev` and `npm run build` commands.
 
 After building the package, run `node scripts/verify-vite-init.mjs` from the
-repository root with Node 24.21.0. It copies and installs both apps in temporary
+repository root with Node 24.22.1. It copies and installs both apps in temporary
 directories, checks cold build and cold dev without manual compile, typechecks,
 and tests dev and the built Node server in Chromium. Typechecking also runs
 before the first build. Virtual modules work without a generated output directory. It checks existing pages,
@@ -26,7 +26,7 @@ the injected development client URL, its successful response, and real reloads.
 The consumers, screenshots, server logs, and `evidence.json` are retained.
 Playwright Chromium must be installed. No deployment is performed.
 
-The pinned host versions are Hono 4.13.16, HonoX 0.1.59, Vite 8.3.4,
+The pinned host versions are Hono 5.0.2, HonoX 0.1.63, Vite 8.3.4,
 `@hono/vite-build` 1.11.1, and `@hono/vite-dev-server` 0.26.1.
 The Void consumer has additional adapter prerequisites; see
 `void-markdown/README.md` and `scripts/verify-void-markdown.mjs`.

@@ -10,7 +10,9 @@ Hono / Cloudflare Workers で MDX の slide deck を配信するための monore
 
 CLIのinitは `decks/index.ts` を作り、package.jsonに `#decks` を登録します。中間コードはGit管理しない内部キャッシュ `.hono-decks/` に保存し、既存のdev/build/typecheck/test/deployコマンドの前にコンパイルを追加します。Viteは引き続きメモリ上の仮想モジュールを使います。独自ビルド向けの `build.outDir` 指定も維持しています。Basic・Minimal・OGPは `cf dev/build/deploy` を使い、`wrangler.config.ts` はcfが使うビルド処理の設定だけを保持します。
 
-cfのサンプルはデッキ編集時にローカルWorkerを再ビルドします。現行のcfはWranglerの `--live-reload` を受け付けないため、ブラウザは再読み込みしてください。Viteのライブ更新は維持しています。
+cf のサンプルでは `build.devReload` を有効にしています。開発中は表示中のスライドと投影画面が1.2秒ごとにビルドの更新を確認し、変更があれば再読み込みします。Island の状態はリセットされます。Vite では従来のライブ更新を使います。
+
+ワークスペースではルートの `overrides` で開発中の hono-decks を使います。Basic、Minimal、HonoX、OGP を単独でインストールする場合は、Hono 5 に対応した hono-decks 2.3.0 以降の 2.x が必要です。
 
 ## 最短の導入
 
@@ -329,7 +331,7 @@ advanced entry は独自 source や独自 pipeline を作る場合に限定し�
 ## Examples
 
 - `examples/minimal`: standalone Worker の最小構成
-- `examples/basic`: R2 assets、Browser Rendering、custom page、client components
+- [examples/basic](examples/basic/README.md#try-the-custom-decksource-with-r2): R2 assets、Browser Rendering、custom page、client components
 - `examples/honox`: `virtual:hono-decks/honox` で HonoX の file route に router を追加
 - `docs`: ドキュメントサイトと埋め込みデモ
 - `examples/ogp`: Satori による browserless な build-time OGP 生成
@@ -360,7 +362,7 @@ copy 可能な Worker example は JSONC の Wrangler config、current compatibil
 
 リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`bun run smoke:package:compat`で検証します。
 
-ブラウザーとPDF出力の手動確認には、次のコマンドを使います。Release workflowでは`bun run check`と`bun run smoke:package:compat`を実行しますが、これらのブラウザー・PDFチェックは自動実行しません。両コマンドには`agent-browser`のChromium binaryが必要で、PDF previewの検証にはPopplerまたはmacOS Quick Lookも必要です。準備方法は[basic exampleのlocal smoke checks](examples/basic/README.md#local-smoke-checks)を参照してください。
+PR の CI では次のブラウザーと PDF の検証を実行します。手元でも同じコマンドを使えます。両コマンドには`agent-browser`のChromium binaryが必要で、PDF previewの検証にはPopplerまたはmacOS Quick Lookも必要です。準備方法は[basic exampleのlocal smoke checks](examples/basic/README.md#local-smoke-checks)を参照してください。
 
 ```bash
 bun run smoke:viewport

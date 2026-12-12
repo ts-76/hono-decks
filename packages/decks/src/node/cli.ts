@@ -101,6 +101,7 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
       mountPath: loaded.config.mountPath,
       ogpCacheFile: loaded.ogpCacheFile,
       markdown: loaded.config.build?.markdown,
+      devReload: loaded.config.build?.devReload,
       refreshOgp: parsed.options.refreshOgp,
     });
     stdout(`Compiled ${manifest.decks.length} decks to ${loaded.outDir}`);

@@ -600,6 +600,26 @@ describe("sample Worker app", () => {
     expect(js).toContain("onClick");
   });
 
+  it("falls back to the embedded file on an R2 miss and skips unlisted keys", async () => {
+    const app = await sampleApp();
+    const keys: string[] = [];
+    const env = {
+      DECK_ASSETS: {
+        async get(key: string) {
+          keys.push(key);
+          return null;
+        },
+      },
+    };
+    const asset = "/decks/sample/assets/r2-cache.svg";
+    const response = await app.request(asset, {}, env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-hono-decks-asset-source")).toBe("embedded");
+    expect(await response.text()).toBe(await (await app.request(asset)).text());
+    expect((await app.request("/decks/sample/assets/unlisted.svg", {}, env)).status).toBe(404);
+    expect(keys).toEqual(["decks/sample/assets/r2-cache.svg"]);
+  });
+
   it("serves generated local asset URLs from an R2 binding with long-lived cache headers", async () => {
     const app = await sampleApp();
     const response = await app.request(

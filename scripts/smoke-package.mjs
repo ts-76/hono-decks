@@ -94,13 +94,14 @@ for (const entrypoint of entrypoints) {
 
   // A fresh CLI consumer builds through its normal command, with no managed output in src.
   run(join(consumerRoot, "node_modules", ".bin", "hono-decks"), ["init"], { cwd: consumerRoot });
+  writeFileSync(join(consumerRoot, "decks", "themed.mdx"), "---\ntitle: Themed\ntheme: ocean\n---\n\n<Badge />\n");
   writeFileSync(
     join(consumerRoot, "app.ts"),
     `
 import { Hono } from "hono";
 import { decks } from "./decks/index";
 const app = new Hono();
-app.route(decks.mountPath, decks.router());
+app.route(decks.mountPath, decks.router({ themeComponents: { ocean: { Badge: () => "Ocean badge" } } }));
 app.notFound((c) => c.text("Host fallback", 404));
 export default app;
 `,
@@ -124,6 +125,8 @@ await build({ entryPoints: ["app.ts"], bundle: true, platform: "neutral", format
 import app from "./dist/worker.js";
 const response = await app.request("/decks/welcome/render");
 if (response.status !== 200 || !(await response.text()).includes("Welcome")) throw new Error("Managed consumer failed");
+const themed = await app.request("/decks/themed/render");
+if (themed.status !== 200 || !(await themed.text()).includes("Ocean badge")) throw new Error("Theme override failed");
 const missing = await app.request("/decks/missing/render");
 if (missing.status !== 404 || (await missing.text()) !== "Host fallback") throw new Error("Host notFound failed");
 `,

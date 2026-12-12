@@ -164,6 +164,8 @@ URLだけの行は通常のリンクになります。外部iframeを公開す�
 
 <CodeBlock filename={"decks/welcome/theme.css"} language={"css"} code={"/* decks/welcome/theme.css */\n:root {\n  --hono-decks-accent-color: #ff5b1a;\n}\n\n.slide h1 {\n  text-wrap: balance;\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
 
+デッキのフロントマターに `theme: ocean` と書き、`createDecks()` の `themeComponents.ocean` にコンポーネントを登録します。同名の `components` よりテーマの指定が優先されます。登録がないテーマや部品には通常の描画を使います。
+
 hono-decksの既定スタイルは`@layer hono-decks.base`と`@layer hono-decks.components`に入っており、セレクターはすべて`:where()`で包んでいます。そのため`theme.css`の単純なセレクターで、`!important`なしに上書きできます。スライドの重ね合わせ・切り替え・段階表示・印刷レイアウトはレイヤーの外に置いているため、テーマで壊れることはありません。これらは`--hono-decks-transition-duration`や`--fire-*`などの変数で調整します。
 
 </section>
@@ -177,6 +179,8 @@ hono-decksの既定スタイルは`@layer hono-decks.base`と`@layer hono-decks.
 設定済みのViteまたはWranglerの`dev`実行中は、保存したデッキが自動で再コンパイルされます。
 
 Viteでは対応する内容の編集時に表示とIslandの状態を維持します。クライアントコードの変更時や安全に更新できない場合は表示用iframeを再読み込みし、Islandの状態をリセットします。その場合もviewerは開いたままで、スライドとステップの位置は維持されます。
+
+cf のサンプルでは `build.devReload` を有効にしています。開発中は表示中のスライドと投影画面が1.2秒ごとにビルドの更新を確認し、変更があれば再読み込みします。Island の状態はリセットされます。Vite では従来のライブ更新を使います。
 
 Wranglerを直接使う場合のライブリロードはWranglerの動作に従います。CLIのファイル生成を単独で確認するときは`npx hono-decks compile`を実行します。コンパイルエラーには対象ファイルとスライド番号が表示されます。
 

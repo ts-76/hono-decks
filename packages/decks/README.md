@@ -6,7 +6,7 @@ hono-decks serves MDX slide decks from Hono applications and Cloudflare Workers.
 
 CLI init creates the app-owned `decks/index.ts`, registers `#decks` in package.json, and keeps intermediate code in the ignored `.hono-decks/` cache. Existing dev/build/typecheck/test/deploy scripts are preserved and prefixed with compilation. Vite continues to use in-memory virtual modules. Explicit `build.outDir` paths remain supported for custom pipelines. Basic, Minimal, and OGP use `cf dev/build/deploy`; their `wrangler.config.ts` only configures the current cf bundler backend.
 
-The cf examples rebuild the local Worker on deck edits. The current cf backend does not accept Wrangler’s `--live-reload` flag; refresh the browser after edits. Vite live updates are unchanged.
+The cf examples enable `build.devReload`. In development, visible render and presentation pages check for a new build every 1.2 seconds and reload after a change. This resets island state. Vite keeps its own live update stream.
 
 ## Hono + Vite / HonoX: connect with init
 
@@ -645,3 +645,15 @@ createDecks({
 ```
 
 Templates such as `slidePosition` and `progressText` accept `{current}` and `{total}`; `slideCount` and `slideCountOne` accept `{count}`. Existing `viewer.controls.labels` take precedence for viewer controls. `DeckMessages`, `resolveMessages`, and `formatMessage` are exported for custom surfaces.
+
+## Override MDX components by theme
+
+Set `theme: ocean` in the deck frontmatter and register `themeComponents.ocean` in `createDecks()`. The selected theme overrides matching entries in `components`. Other entries keep their defaults. Unregistered themes use the normal components.
+
+```ts
+createDecks({
+  themeComponents: {
+    ocean: { Badge: ({ label }) => String(label ?? "Ocean") },
+  },
+})
+```

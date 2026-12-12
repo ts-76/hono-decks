@@ -10,7 +10,9 @@ This monorepo contains hono-decks, a toolkit for serving MDX slide decks from Ho
 
 CLI init creates the app-owned `decks/index.ts`, registers `#decks` in package.json, and keeps intermediate code in the ignored `.hono-decks/` cache. Existing dev/build/typecheck/test/deploy scripts are preserved and prefixed with compilation. Vite continues to use in-memory virtual modules. Explicit `build.outDir` paths remain supported for custom pipelines. Basic, Minimal, and OGP use `cf dev/build/deploy`; their `wrangler.config.ts` only configures the current cf bundler backend.
 
-The cf examples rebuild the local Worker on deck edits. The current cf backend does not accept Wrangler’s `--live-reload` flag; refresh the browser after edits. Vite live updates are unchanged.
+The cf examples enable `build.devReload`. In development, visible render and presentation pages check for a new build every 1.2 seconds and reload after a change. This resets island state. Vite keeps its own live update stream.
+
+The workspace override links the local hono-decks package. Standalone Basic, Minimal, HonoX and OGP installs require hono-decks 2.3.0 or later in the 2.x line for Hono 5.
 
 ## Quick start
 
@@ -329,7 +331,7 @@ Use the advanced entry only when building a custom source or pipeline.
 ## Examples
 
 - `examples/minimal`: minimal standalone Worker
-- `examples/basic`: R2 assets, Browser Rendering, custom pages, and client components
+- [examples/basic](examples/basic/README.md#try-the-custom-decksource-with-r2): R2 assets, Browser Rendering, custom pages, and client components
 - `examples/honox`: inserting the router into HonoX file routes with `virtual:hono-decks/honox`
 - `docs`: documentation site and embedded demo
 - `examples/ogp`: browserless build-time OGP generation with Satori
@@ -362,7 +364,7 @@ For a breaking release, retain `feat!:` (or `feat(scope)!:`) or a `BREAKING CHAN
 
 The checked-in `packages/decks/package.json` may retain an earlier bootstrap version; semantic-release updates it in the release workspace before publishing. `scripts/verify-release-baseline.mjs` checks that the tag matching that source version exists in the checked-out history. If the tag is missing, the release workflow validates the source and skips publication. Check [npm](https://www.npmjs.com/package/hono-decks) or [GitHub Releases](https://github.com/ts-76/hono-decks/releases) for the current published version. The release workflow also runs `bun run smoke:package:compat` with Hono 4 on Vite 6, 7, and 8 and Hono 5.0.2 on Vite 8.
 
-For manual browser and PDF verification, run the following checks. The release workflow runs `bun run check` and `bun run smoke:package:compat`; these browser/PDF checks are not currently automated. Both commands require the `agent-browser` Chromium binary, and PDF preview validation also needs Poppler or macOS Quick Look. See [the basic example's local smoke checks](examples/basic/README.md#local-smoke-checks) for setup details.
+PR CI runs the following local browser and PDF checks. You can also run them locally. Both commands require the `agent-browser` Chromium binary, and PDF preview validation also needs Poppler or macOS Quick Look. See [the basic example's local smoke checks](examples/basic/README.md#local-smoke-checks) for setup details.
 
 ```bash
 bun run smoke:viewport

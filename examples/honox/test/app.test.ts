@@ -20,16 +20,13 @@ describe("HonoX example", () => {
       scripts: Record<string, string>;
       dependencies: Record<string, string>;
     };
-    const publishedPackage = JSON.parse(
-      await readFile(new URL("../../../packages/decks/package.json", import.meta.url), "utf8"),
-    ) as { version: string };
 
     expect(facade).toContain('from "virtual:hono-decks"');
     expect(facade).not.toContain("./generated/");
     expect(viteConfig).not.toContain("alias");
     expect(viteConfig).toContain('from "hono-decks/vite"');
     expect(viteConfig).toContain("honoDecks()");
-    expect(packageJson.dependencies["hono-decks"]).toBe(publishedPackage.version);
+    expect(packageJson.dependencies["hono-decks"]).toBe("^2.3.0");
     expect(packageJson.scripts["decks:compile"]).toBeUndefined();
     expect(packageJson.scripts.dev).toBe("vp dev");
     expect(packageJson.scripts.build).toBe("vp build");

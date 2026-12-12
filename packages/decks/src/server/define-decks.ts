@@ -8,6 +8,8 @@ import { createDeckPaths, normalizeMountPath, type DeckPaths } from "./paths";
 
 /** Build settings read by the CLI and the Vite plugin. Never loaded by the Worker. */
 export interface DecksBuildConfig {
+  /** Poll for updated CLI output in development when the host has no reload stream. */
+  devReload?: boolean;
   /** Build-only Markdown adapter reference. "void" retains the compatible preset. */
   markdown?: "void" | { adapter: string; options?: Record<string, unknown> };
   /** Deck source directory. @default "decks" */
@@ -31,7 +33,7 @@ export interface DecksConfig {
 /** Router options an application may set. Generated data (mount, bundle) is fixed by the compiler. */
 export type DecksRouterConfig<E extends Env = any> = Omit<
   DecksRouterOptions<E>,
-  "source" | "mountPath" | "liveReloadPath"
+  "source" | "mountPath" | "liveReloadPath" | "devRevision"
 >;
 
 /** Runtime options passed to the generated `createDecks()`. */
@@ -49,6 +51,7 @@ export interface GeneratedDecks {
   clientBundle?: string;
   /** Development live-reload event stream injected by the Vite plugin. */
   liveReloadPath?: string;
+  devRevision?: string;
 }
 
 /** A compiled deck collection configured for one application. */
@@ -82,6 +85,7 @@ export function configureDecks<E extends Env = any>(
       source,
       mountPath,
       liveReloadPath: generated.liveReloadPath,
+      devRevision: generated.devRevision,
       client: generated.clientBundle === undefined ? undefined : { bundle: generated.clientBundle },
     },
     routerOptions,

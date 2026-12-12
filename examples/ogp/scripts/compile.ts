@@ -12,6 +12,7 @@ const outDir = config.build?.outDir ?? "src/generated";
 const manifest = await compileDecks({
   cwd,
   root,
+  devReload: config.build?.devReload,
   out: outDir,
   mountPath: config.mountPath,
   ogpCacheFile: config.build?.ogpCacheFile,

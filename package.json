@@ -56,7 +56,7 @@
   },
   "overrides": {
     "handlebars": "4.7.10",
-    "hono": "4.13.23",
+    "hono-decks": "workspace:*",
     "vite": "catalog:"
   },
   "packageManager": "bun@1.3.13",
