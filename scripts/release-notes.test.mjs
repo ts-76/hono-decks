@@ -27,3 +27,16 @@ void test("the locked release plugins produce a patch and complete linked releas
   assert.match(notes, /https:\/\/github\.com\/ts-76\/hono-decks\/issues\/58/);
   assert.match(notes, /https:\/\/github\.com\/ts-76\/hono-decks\/compare\/v1\.4\.3\.\.\.v1\.4\.4/);
 });
+
+void test("next is an explicit prerelease channel and dropping Hono 4 triggers a major", async () => {
+  assert.deepEqual(releaseConfig.branches, ["main", { name: "next", channel: "next", prerelease: "next" }]);
+  const [, options] = releaseConfig.plugins.find((plugin) => plugin[0] === "@semantic-release/commit-analyzer");
+  assert.equal(
+    await analyzeCommits(options, {
+      cwd: process.cwd(),
+      logger: { log() {} },
+      commits: [{ message: "feat!: require Hono 5 for preview handlers" }],
+    }),
+    "major",
+  );
+});

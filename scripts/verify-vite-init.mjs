@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifySlidePaint } from "./verify-slide-paint.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = await mkdtemp(join(tmpdir(), "hono-decks-vite-init-"));
@@ -186,6 +187,9 @@ export default function Counter() {
           await new Promise((resolve) => setTimeout(resolve, 250));
         }
         assert.ok(ready, log);
+        if (framework === "hono" && mode === "start") {
+          await verifySlidePaint(browser, origin + `${mountPath}/existing/render`);
+        }
         const home = await fetch(origin + "/");
         assert.match(await home.text(), /Existing Hono(X)? home/);
         assert.deepEqual(await fetch(origin + "/api/health").then((response) => response.json()), { existing: true });

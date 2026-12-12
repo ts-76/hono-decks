@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CompiledDeck, CompiledSlide, DeckFileEntry, DeckManifest } from "../deck/model";
@@ -38,6 +39,7 @@ export interface CompileDecksInput extends BuildDeckManifestFromFileSystemInput 
   markdown?: DecksBuildConfig["markdown"];
   /** Development live-reload stream embedded in the generated module (Vite dev server only). */
   liveReloadPath?: string;
+  devReload?: boolean;
   out: string;
   ogpCacheFile?: string;
   refreshOgp?: boolean;
@@ -134,7 +136,20 @@ export async function compileDeckModules(input: CompileDecksInput): Promise<Deck
         deck.deck.themeStyle = [deck.deck.themeStyle, clientCss].filter(Boolean).join("\n");
     }
   }
+  // Hash generated content, not timestamps, so identical builds stay byte-for-byte stable.
+  const revision = input.devReload && !input.liveReloadPath ? createHash("sha256") : undefined;
+  if (revision) {
+    revision.update(clientEntry);
+    for (const { deck, slideModules } of generated.decks) {
+      revision.update(JSON.stringify(deck));
+      for (const slide of slideModules) revision.update(slide.code);
+    }
+    for (const path of paths.filter((path) => /\.[cm]?[jt]sx?$/.test(path)).sort()) {
+      revision.update(path).update(await readFile(join(input.cwd, path)));
+    }
+  }
   const routerModule = emitModuleDecksRouter({
+    devRevision: revision?.digest("hex"),
     decks: generated.decks,
     mountPath: input.mountPath ?? `/${root}`,
     liveReloadPath: input.liveReloadPath,

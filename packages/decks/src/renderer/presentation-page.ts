@@ -17,7 +17,12 @@ import type { CompiledDeck } from "../deck/model";
 import { localizedSlideComponents, type SlideComponentInput, type SlideComponentRegistry } from "./jsx-renderer";
 import { renderCompiledDeck, renderCompiledDeckAsync, renderCompiledSlideAsync } from "./compiled-render";
 import { renderControlIconHtml } from "./control-icons";
-import { renderClientEntryScript, renderLiveReloadScript, renderPresentationScript } from "./presentation-script";
+import {
+  renderDevRevisionScript,
+  renderClientEntryScript,
+  renderLiveReloadScript,
+  renderPresentationScript,
+} from "./presentation-script";
 import { basePresentationStyle } from "./presentation-style";
 import { composeStylesheet, layer } from "./style-layers";
 import { documentNonceAttribute } from "../server/document";
@@ -36,6 +41,7 @@ export function renderCompiledDeckPage(input: {
   mountPath: string;
   style?: string;
   liveReloadPath?: string;
+  devRevision?: string;
   dev?: boolean;
   components?: SlideComponentRegistry | Record<string, SlideComponentInput>;
   clientEntry?: string;
@@ -74,6 +80,7 @@ export function renderCompiledDeckPage(input: {
   })}
   ${input.printPreview ? renderPrintPreviewScript(document.nonce) : renderPresentationScript(document.nonce)}
   ${!input.printPreview && input.dev ? renderOverflowChecker(document.nonce) : ""}
+  ${!input.printPreview && input.dev && !input.liveReloadPath && input.devRevision ? renderDevRevisionScript(input.devRevision, document.nonce) : ""}
   ${!input.printPreview && input.liveReloadPath ? renderLiveReloadScript(input.liveReloadPath, document.nonce) : ""}
   ${!input.printPreview && input.clientEntry ? renderClientEntryScript(input.clientEntry, document.nonce) : ""}
 </body>
@@ -85,6 +92,7 @@ export async function renderCompiledDeckPageAsync(input: {
   mountPath: string;
   style?: string;
   liveReloadPath?: string;
+  devRevision?: string;
   dev?: boolean;
   components?: SlideComponentRegistry | Record<string, SlideComponentInput>;
   clientEntry?: string;
@@ -123,6 +131,7 @@ export async function renderCompiledDeckPageAsync(input: {
   })}
   ${input.printPreview ? renderPrintPreviewScript(document.nonce) : renderPresentationScript(document.nonce)}
   ${!input.printPreview && input.dev ? renderOverflowChecker(document.nonce) : ""}
+  ${!input.printPreview && input.dev && !input.liveReloadPath && input.devRevision ? renderDevRevisionScript(input.devRevision, document.nonce) : ""}
   ${!input.printPreview && input.liveReloadPath ? renderLiveReloadScript(input.liveReloadPath, document.nonce) : ""}
   ${!input.printPreview && input.clientEntry ? renderClientEntryScript(input.clientEntry, document.nonce) : ""}
 </body>

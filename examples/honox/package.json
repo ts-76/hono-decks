@@ -13,8 +13,8 @@
     "check": "bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
-    "hono": "^4.13.23",
-    "hono-decks": "2.2.0",
+    "hono": "5.0.2",
+    "hono-decks": "^2.3.0",
     "honox": "0.1.63"
   },
   "devDependencies": {

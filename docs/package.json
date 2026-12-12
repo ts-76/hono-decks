@@ -12,7 +12,7 @@
     "check": "bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
-    "hono": "^4.13.23",
+    "hono": "5.0.2",
     "hono-decks": "workspace:*",
     "honox": "0.1.63",
     "honoxpress": "0.6.6"

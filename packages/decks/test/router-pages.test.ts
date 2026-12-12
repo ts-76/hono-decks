@@ -421,13 +421,69 @@ describe("decksRouter page surfaces", () => {
       ],
     } satisfies CompiledDeck;
     const app = new Hono();
-    app.route("/slides", decksRouter({ source: manifestDeckSource({ decks: [failingDeck] }) }));
+    app.route("/slides", decksRouter({ dev: true, source: manifestDeckSource({ decks: [failingDeck] }) }));
 
     const response = await app.request("/slides/deck1/render");
 
     expect(response.status).toBe(500);
     expect(response.headers.get("content-type")).toContain("text/plain");
     expect(await response.text()).toContain("Render failed in decks/deck1/deck.mdx slide 1: badge exploded");
+
+    const production = new Hono();
+    production.route(
+      "/slides",
+      decksRouter({ dev: false, presenter: { enabled: true }, source: manifestDeckSource({ decks: [failingDeck] }) }),
+    );
+    for (const surface of ["render", "overview", "print", "presentation", "presenter"]) {
+      const failure = await production.request(`/slides/deck1/${surface}`);
+      expect(failure.status, surface).toBe(500);
+      expect(await failure.text(), surface).toBe("Failed to render deck");
+    }
+  });
+
+  it("limits revision probes to enabled development slide pages", async () => {
+    const revision = "a".repeat(64);
+    const probe = { method: "HEAD", headers: { "X-Decks-Revision": "1" } };
+    for (const dev of [true, false]) {
+      const app = new Hono();
+      app.route("/slides", decksRouter({ dev, devRevision: revision, source: manifestDeckSource({ decks: [deck] }) }));
+      for (const surface of ["render", "presentation"]) {
+        const url = `/slides/deck1/${surface}`;
+        const head = await app.request(url, probe);
+        expect(head.headers.get("X-Decks-Revision")).toBe(dev ? revision : null);
+        expect(head.status).toBe(dev ? 204 : 200);
+        expect((await (await app.request(url)).text()).includes("X-Decks-Revision")).toBe(dev);
+      }
+      expect((await app.request("/slides/missing/render", probe)).status).toBe(404);
+      expect(await (await app.request("/slides/deck1/print")).text()).not.toContain("X-Decks-Revision");
+    }
+  });
+
+  it("selects theme components without changing the defaults for other decks", async () => {
+    const slides = [
+      { ...deck.slides[0], nodes: [{ type: "component" as const, name: "Badge", props: {}, children: [] }] },
+    ];
+    const decks = ["ocean", "unknown", "constructor"].map((theme) => ({
+      ...deck,
+      slug: theme,
+      meta: { ...deck.meta, theme },
+      slides,
+    }));
+    const app = new Hono();
+    app.route(
+      "/slides",
+      decksRouter({
+        source: manifestDeckSource({ decks }),
+        components: { Badge: () => "default badge" },
+        themeComponents: { ocean: { Badge: () => "ocean badge" } },
+      }),
+    );
+    for (const surface of ["render", "print", "overview", "presentation"]) {
+      expect(await (await app.request(`/slides/ocean/${surface}`)).text()).toContain("ocean badge");
+    }
+    for (const slug of ["unknown", "constructor"]) {
+      expect(await (await app.request(`/slides/${slug}/render`)).text()).toContain("default badge");
+    }
   });
 
   it("passes Hono JSX slide components and client entrypoint to render routes", async () => {

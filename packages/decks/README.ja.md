@@ -6,7 +6,7 @@ Hono と Cloudflare Workers 上で MDX のスライドを配信するための�
 
 CLIのinitは `decks/index.ts` を作り、package.jsonに `#decks` を登録します。中間コードはGit管理しない内部キャッシュ `.hono-decks/` に保存し、既存のdev/build/typecheck/test/deployコマンドの前にコンパイルを追加します。Viteは引き続きメモリ上の仮想モジュールを使います。独自ビルド向けの `build.outDir` 指定も維持しています。Basic・Minimal・OGPは `cf dev/build/deploy` を使い、`wrangler.config.ts` はcfが使うビルド処理の設定だけを保持します。
 
-cfのサンプルはデッキ編集時にローカルWorkerを再ビルドします。現行のcfはWranglerの `--live-reload` を受け付けないため、ブラウザは再読み込みしてください。Viteのライブ更新は維持しています。
+cf のサンプルでは `build.devReload` を有効にしています。開発中は表示中のスライドと投影画面が1.2秒ごとにビルドの更新を確認し、変更があれば再読み込みします。Island の状態はリセットされます。Vite では従来のライブ更新を使います。
 
 ## Hono＋Vite／HonoX：init で接続する
 
@@ -28,7 +28,7 @@ npm run build
 
 新規導入では`@latest`で現在の公開版を選びます。同じ環境を再現する場合は、動作確認したバージョンを明示してください。1.x からの移行は[移行ガイド](https://github.com/ts-76/hono-decks/blob/main/MIGRATION.md#日本語)を参照してください。
 
-アプリの Hono は `^4.13.16` が必要です。Vite 連携は Vite 6、7、8 に対応します。
+Hono は `^4.13.16` と `^5.0.2` に対応しています。アプリと hono-decks が同じ Hono を参照するようにしてください。Vite 連携は Vite 6、7、8 に対応します。
 
 どちらも、既存の Vite 設定を保持して自動コンパイルを登録し、
 `hono-decks.config.ts`、`src/decks.ts`、サンプルの
@@ -621,3 +621,15 @@ createDecks({
 ```
 
 `slidePosition` と `progressText` には `{current}` と `{total}`、`slideCount` と `slideCountOne` には `{count}` を指定できます。ビューアーの操作では既存の `viewer.controls.labels` が優先されます。独自画面向けに `DeckMessages`、`resolveMessages`、`formatMessage` も公開しています。
+
+## テーマごとに MDX の部品を変える
+
+デッキのフロントマターに `theme: ocean` と書き、`createDecks()` の `themeComponents.ocean` にコンポーネントを登録します。同名の `components` よりテーマの指定が優先されます。登録がないテーマや部品には通常の描画を使います。
+
+```ts
+createDecks({
+  themeComponents: {
+    ocean: { Badge: ({ label }) => String(label ?? "Ocean") },
+  },
+})
+```

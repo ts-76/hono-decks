@@ -23,6 +23,7 @@
     "node": ">=24.22.1 <25"
   },
   "overrides": {
+    "ws": "8.23.0",
     "void": {
       "drizzle-kit": {
         "@esbuild-kit/core-utils": {

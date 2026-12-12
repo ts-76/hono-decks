@@ -108,7 +108,7 @@ describe("package build metadata", () => {
     });
     expect(packageJson.bin).toEqual({ "hono-decks": "bin/hono-decks.js" });
     expect(packageJson.files).toEqual(expect.arrayContaining(["bin", "dist", "README.md", "README.ja.md"]));
-    expect(packageJson.scripts.build).toBe("tsdown");
+    expect(packageJson.scripts.build).toBe("node build-browser.mjs && tsdown");
     expect(packageJson.scripts.prepack).toBe("bun run build");
     // Typecheck and unit tests run against src; only the dist suite builds first.
     expect(packageJson.scripts.typecheck).not.toContain("bun run build");
@@ -126,7 +126,7 @@ describe("package build metadata", () => {
     expect(packageJson.bugs.url).toBe("https://github.com/ts-76/hono-decks/issues");
     expect(packageJson.author).toBe("ts-76");
     expect(packageJson.publishConfig.access).toBe("public");
-    expect(packageJson.peerDependencies.hono).toBe("^4.13.16");
+    expect(packageJson.peerDependencies.hono).toBe("^4.13.16 || ^5.0.2");
     expect(packageJson.peerDependencies.vite).toContain("^8.0.0");
     expect(packageJson.peerDependenciesMeta.vite?.optional).toBe(true);
   });
@@ -226,7 +226,12 @@ describe("package build metadata", () => {
     }
   });
 
-  it("documents manual browser and PDF verification separately from CI publication", async () => {
+  it("checks local browser and PDF coverage separately from deployed Browser Run", async () => {
+    const ci = await readFile(join(repositoryRoot, ".github/workflows/ci.yml"), "utf8");
+    expect(ci).toContain("node scripts/verify-vite-init.mjs");
+    expect(ci).toContain("bun run smoke:viewport");
+    expect(ci).toContain("bun run smoke:pdf");
+    expect(ci).not.toContain("HONO_DECKS_BROWSER_RUN_TOKEN");
     const [readme, japaneseReadme] = await Promise.all([
       readFile(join(repositoryRoot, "README.md"), "utf8"),
       readFile(join(repositoryRoot, "README.ja.md"), "utf8"),
@@ -236,10 +241,10 @@ describe("package build metadata", () => {
       [
         readme,
         [
-          "For manual browser and PDF verification",
+          "PR CI runs the following local browser and PDF checks",
           "bun run smoke:viewport",
           "bun run smoke:pdf",
-          "these browser/PDF checks are not currently automated",
+          "You can also run them locally",
           "does not call `/export.pdf` or Cloudflare Browser Run",
           "smoke:browser-run",
           "protected `browser-run-smoke` environment",
@@ -248,10 +253,10 @@ describe("package build metadata", () => {
       [
         japaneseReadme,
         [
-          "ブラウザーとPDF出力の手動確認",
+          "PR の CI では次のブラウザーと PDF の検証を実行します",
           "bun run smoke:viewport",
           "bun run smoke:pdf",
-          "ブラウザー・PDFチェックは自動実行しません",
+          "手元でも同じコマンドを使えます",
           "`/export.pdf`やCloudflare Browser Runは呼びません",
           "smoke:browser-run",
           "protectedな`browser-run-smoke` environment",

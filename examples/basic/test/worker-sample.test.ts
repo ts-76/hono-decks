@@ -440,7 +440,7 @@ describe("sample Worker app", () => {
     expect(html).not.toContain("/decks/sample//decks/sample/assets");
     expect(html).toContain("data-hono-decks-deck");
     expect(html).toContain("function fitDeck()");
-    expect(html).toContain('deck.style.transform = "scale(" + scale + ")"');
+    expect(html).toContain('deck.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")"');
     expect(html).toContain('<script data-hono-decks-client-entry type="module" src="/decks/_assets/client"></script>');
     expect(html).not.toContain('MDX component "Hero" is rendered as a placeholder.');
     expect(html).not.toContain("mdx-component");
@@ -598,6 +598,26 @@ describe("sample Worker app", () => {
     expect(js).toContain("data-sample-counter-button");
     expect(js).toContain("data-motion-meter-button");
     expect(js).toContain("onClick");
+  });
+
+  it("falls back to the embedded file on an R2 miss and skips unlisted keys", async () => {
+    const app = await sampleApp();
+    const keys: string[] = [];
+    const env = {
+      DECK_ASSETS: {
+        async get(key: string) {
+          keys.push(key);
+          return null;
+        },
+      },
+    };
+    const asset = "/decks/sample/assets/r2-cache.svg";
+    const response = await app.request(asset, {}, env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-hono-decks-asset-source")).toBe("embedded");
+    expect(await response.text()).toBe(await (await app.request(asset)).text());
+    expect((await app.request("/decks/sample/assets/unlisted.svg", {}, env)).status).toBe(404);
+    expect(keys).toEqual(["decks/sample/assets/r2-cache.svg"]);
   });
 
   it("serves generated local asset URLs from an R2 binding with long-lived cache headers", async () => {

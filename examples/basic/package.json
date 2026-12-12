@@ -21,12 +21,13 @@
     "build": "cf build"
   },
   "dependencies": {
-    "hono": "^4.13.23",
-    "hono-decks": "2.2.0"
+    "hono": "5.0.2",
+    "hono-decks": "^2.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261202.1",
     "@types/node": "^26.6.11",
+    "agent-browser": "0.43.0",
     "cf": "1.0.0-rc.8",
     "pdf-lib": "1.17.1",
     "typescript": "^7.0.2",

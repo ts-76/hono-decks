@@ -94,8 +94,8 @@ function presentationRuntimeStyle(): string {
   return `
 :root{${presentationDesignCssVariables()}}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-.hono-decks-stage{width:100vw;height:100vh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
-.hono-decks-deck{display:grid;gap:1rem;width:var(--hono-decks-width);height:var(--hono-decks-height);box-sizing:border-box;transform-origin:center}
+.hono-decks-stage{width:100vw;height:100vh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:start}
+.hono-decks-deck{display:grid;gap:1rem;width:var(--hono-decks-width);height:var(--hono-decks-height);box-sizing:border-box;transform-origin:left top}
 .slide{aspect-ratio:16/9;overflow:hidden}
 .hono-decks-embed-print-fallback,.hono-decks-tweet-print-fallback{display:none}
 [data-hono-decks-fire]{visibility:visible;opacity:1;transform:none;filter:none;transition:visibility 0s linear 0s,opacity var(--fire-duration) var(--fire-easing),transform var(--fire-duration) var(--fire-easing),filter var(--fire-duration) var(--fire-easing)}
@@ -104,10 +104,14 @@ body:not([data-overview-mode]) .hono-decks-deck{position:relative}
 body:not([data-overview-mode]) .slide{position:absolute;inset:0;width:100%;height:100%}
 .slide[data-active-transition]{transition:opacity var(--hono-decks-active-transition-duration,var(--hono-decks-slide-transition-duration,var(--hono-decks-transition-duration))) var(--hono-decks-active-transition-easing,var(--hono-decks-slide-transition-easing,var(--hono-decks-transition-easing))),transform var(--hono-decks-active-transition-duration,var(--hono-decks-slide-transition-duration,var(--hono-decks-transition-duration))) var(--hono-decks-active-transition-easing,var(--hono-decks-slide-transition-easing,var(--hono-decks-transition-easing)));will-change:opacity,transform}
 .slide[data-slide-state="inactive"]{visibility:hidden;pointer-events:none}
-.slide[data-slide-state="active"]{visibility:visible;opacity:1;transform:translate3d(0,0,0) scale(1)}
-.slide[data-active-transition="fade"][data-slide-state="entering"],.slide[data-active-transition="fade"][data-slide-state="leaving"],.slide[data-active-transition="view-transition"][data-slide-state="entering"],.slide[data-active-transition="view-transition"][data-slide-state="leaving"]{opacity:0}
-.slide[data-active-transition="fade-out"][data-slide-state="entering"]{opacity:1}
-.slide[data-active-transition="fade-out"][data-slide-state="leaving"]{opacity:0}
+.slide[data-slide-state="active"]{visibility:visible;opacity:1;transform:none}
+/* Only the upper layer fades. The lower slide stays opaque in either navigation direction. */
+.slide[data-active-transition="fade"][data-slide-state="entering"],.slide[data-active-transition="view-transition"][data-slide-state="entering"]{opacity:0}
+.slide:is([data-active-transition="fade"],[data-active-transition="view-transition"])[data-slide-state="active"]{z-index:1}
+.slide:is([data-active-transition="fade"],[data-active-transition="view-transition"])[data-slide-state="leaving"]{opacity:1;z-index:0;pointer-events:none}
+.slide[data-active-transition="fade-out"][data-slide-state="entering"]{opacity:1;z-index:0}
+.slide[data-active-transition="fade-out"][data-slide-state="active"]{z-index:1}
+.slide[data-active-transition="fade-out"][data-slide-state="leaving"]{opacity:0;z-index:2;pointer-events:none}
 .slide[data-active-transition="slide-left"][data-slide-direction="forward"][data-slide-state="entering"],.slide[data-active-transition="slide-right"][data-slide-direction="backward"][data-slide-state="leaving"]{transform:translate3d(calc(100% - var(--hono-decks-transition-overlap,1px)),0,0)}
 .slide[data-active-transition="slide-left"][data-slide-direction="forward"][data-slide-state="leaving"],.slide[data-active-transition="slide-right"][data-slide-direction="backward"][data-slide-state="entering"]{transform:translate3d(calc(-100% + var(--hono-decks-transition-overlap,1px)),0,0)}
 .slide[data-active-transition="slide-left"][data-slide-direction="backward"][data-slide-state="entering"],.slide[data-active-transition="slide-right"][data-slide-direction="forward"][data-slide-state="leaving"]{transform:translate3d(calc(-100% + var(--hono-decks-transition-overlap,1px)),0,0)}

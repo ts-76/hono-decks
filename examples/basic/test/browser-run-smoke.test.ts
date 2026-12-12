@@ -82,6 +82,8 @@ describe("Browser Run PDF smoke helpers", () => {
 
   it("bounds responses and preserves a valid PDF before a page-count failure", async () => {
     const artifactDir = await mkdtemp(path.join(tmpdir(), "hono-decks-browser-run-test-"));
+    const original = await pdfResponse(2);
+    const expected = Buffer.from(await original.clone().arrayBuffer());
     try {
       await expect(
         smokeBrowserRun({
@@ -89,10 +91,10 @@ describe("Browser Run PDF smoke helpers", () => {
           token: "sample-secret",
           decks: [{ slug: "sample", pages: 1 }],
           artifactDir,
-          fetchImpl: async () => pdfResponse(2),
+          fetchImpl: async () => original,
         }),
       ).rejects.toThrow("has 2 pages; expected 1");
-      expect(await readFile(path.join(artifactDir, "sample.pdf"))).toHaveLength((await pdfBody(2)).length);
+      expect(await readFile(path.join(artifactDir, "sample.pdf"))).toEqual(expected);
 
       await expect(
         smokeBrowserRun({

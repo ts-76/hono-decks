@@ -9,9 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hono": "4.13.16",
-    "@hono/node-server": "2.1.6",
-    "honox": "0.1.59"
+    "hono": "5.0.2",
+    "@hono/node-server": "2.1.11",
+    "honox": "0.1.63"
   },
   "devDependencies": {
     "vite": "8.3.4",

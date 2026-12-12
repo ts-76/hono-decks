@@ -42,6 +42,7 @@ function keyboard() {
   runInNewContext(renderViewerScript().replace(/^<script[^>]*>\s*|\s*<\/script>$/g, ""), {
     window,
     document,
+    AbortController,
     HTMLElement: Element,
     URL,
     setTimeout,

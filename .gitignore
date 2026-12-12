@@ -16,3 +16,4 @@ dist-dry-run/
 .beads.gate.lock
 
 **/.hono-decks/
+/packages/decks/src/server/viewer-bundle.js

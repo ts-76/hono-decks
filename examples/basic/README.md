@@ -8,6 +8,7 @@ From the repository root:
 
 ```bash
 bun install --frozen-lockfile
+bun run build
 bun run --cwd examples/basic dev
 ```
 
@@ -37,11 +38,24 @@ Store secrets through `cf workers secrets update` using its documented input opt
 
 The production config is an example deployment configuration. Replace its account, domain, and resource names with values owned by your Cloudflare account before deploying. Add the `DECK_ASSETS` R2 binding to the production config when the deployed sample should exercise R2 rather than embedded assets.
 
+## Try the custom DeckSource with R2
+
+The `source` callback in [decks/index.ts](decks/index.ts) wraps the compiled source with `withR2Assets`. The router looks up only assets referenced by the deck. The sample adds an `X-Hono-Decks-Asset-Source` response header so you can check which copy was served.
+
+With the local server running and an empty bucket, request `/decks/sample/assets/r2-cache.svg`. The header reads `embedded`. The R2 key for this URL is `decks/sample/assets/r2-cache.svg`. When that object exists in the bound bucket, the header reads `r2`. A missing object falls back to the embedded file. An unlisted path returns 404 without a bucket lookup.
+
+Run both cases with an in-memory binding from the repository root. No Cloudflare account is required.
+
+```bash
+bun run --cwd examples/basic test test/worker-sample.test.ts -t R2
+```
+
 ## Local smoke checks
 
 The example includes browser-level checks for the surfaces that unit tests cannot fully cover:
 
 ```bash
+examples/basic/node_modules/.bin/agent-browser install
 bun run --cwd examples/basic smoke:viewport
 bun run --cwd examples/basic smoke:pdf
 ```
@@ -64,4 +78,4 @@ The repository's manual `Browser Run smoke` workflow reads the origin and token 
 
 Use `cf dev`, `cf build`, and `cf deploy`. Use `cf deploy --mode production` only for the maintained public sample. `cloudflare.config.ts` owns the Worker, production account/domain, and bindings. `wrangler.config.ts` configures the bundler delegated to by cf, including the deck compilation watcher. The ignored `.hono-decks/` cache is recreated automatically; app-owned settings live in `decks/index.ts` and import `#decks`.
 
-The current cf Wrangler backend rebuilds the local Worker on source changes but does not accept the old `--live-reload` flag. Refresh the browser after edits; Vite integrations retain their existing live updates.
+The cf examples enable `build.devReload`. In development, visible render and presentation pages check for a new build every 1.2 seconds and reload after a change. This resets island state. Vite keeps its own live update stream.

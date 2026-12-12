@@ -128,3 +128,12 @@ bun run format                              # apply formatting (enforced by `vp 
 Basic, Minimal, and OGP use `cf dev/build/deploy` with `cloudflare.config.ts`. Production identities are selected with `--mode production`. Their `wrangler.config.ts` contains the cf bundler hooks; Wrangler remains an implementation dependency. Runtime options live in `decks/index.ts`.
 
 Generic CLI init keeps build settings in `decks/config.ts` and runtime settings in `decks/index.ts`. package.json `hono-decks.configFile` records the build config path, so ordinary compile commands need no path argument. Explicit `--config` takes precedence; existing root configs still work.
+
+## Release channels
+
+Read [RELEASING.md](./RELEASING.md) before changing release configuration, peer support or experimental APIs.
+
+- Target `main` for stable fixes and compatible features. Keep Hono 4 and 5 coverage and exclude experimental Hono APIs from public types and internals. Group the current stable work in one squash release.
+- Target `next` for Hono 5 experiments, including Signals, handler helpers and preview APIs. The Release workflow requires a manual dispatch on `next`. Never publish a preview under `latest`. No separate RC branch.
+- Port stable fixes forward. Review individual preview changes for compatibility before promotion. A merge into `main` can publish immediately.
+- Browser sources live in `packages/decks/browser`. Both the package build and source test commands regenerate the ignored inline bundle. Edit the TypeScript sources.

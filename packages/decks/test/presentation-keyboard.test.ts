@@ -41,6 +41,9 @@ function presentation({ prefetch = false, saveData = false } = {}) {
     addEventListener() {}
   }
   const slides = [new Element(), new Element(), new Element()];
+  // Exercise synchronous keyboard and prefetch behavior. The browser suite
+  // covers the default animated transition with a real compositor.
+  for (const slide of slides) slide.setAttribute("data-transition", "none");
   const images = [new TestImage(), new TestImage()];
   if (prefetch) {
     slides[1]!.images.push(images[0]!);

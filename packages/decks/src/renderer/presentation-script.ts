@@ -1,6 +1,28 @@
+import { motionScript } from "../server/viewer-bundle.js";
 import { escapeHtml } from "../shared/html";
 import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./presentation-style";
 import { documentNonceAttribute } from "../server/document";
+
+export function renderDevRevisionScript(revision: string, nonce?: string): string {
+  if (!/^[a-f0-9]{64}$/.test(revision)) return "";
+  return `<script${documentNonceAttribute(nonce)}>
+(() => {
+  async function check() {
+    try {
+      if (!document.hidden) {
+        const response = await fetch(location.href, {
+          method: "HEAD", cache: "no-store", redirect: "error", headers: { "X-Decks-Revision": "1" }
+        });
+        const next = response.headers.get("X-Decks-Revision");
+        if (response.status === 204 && next && next !== "${revision}") return location.reload();
+      }
+    } catch { /* The local server may be restarting. */ }
+    setTimeout(check, 1200);
+  }
+  setTimeout(check, 1200);
+})();
+</script>`;
+}
 
 export function renderLiveReloadScript(eventsPath: string, nonce?: string): string {
   return `<script${documentNonceAttribute(nonce)}>
@@ -272,8 +294,17 @@ export function renderPresentationScript(nonce?: string): string {
   function fitDeck() {
     if (!(stage instanceof HTMLElement) || !(deck instanceof HTMLElement)) return;
     const bounds = stage.getBoundingClientRect();
-    const scale = Math.min(bounds.width / DESIGN_WIDTH, bounds.height / DESIGN_HEIGHT);
-    deck.style.transform = "scale(" + scale + ")";
+    // The iframe rounds its CSS dimensions independently. Cover only that rounding
+    // error (at most one pixel per edge), and contain genuinely different ratios.
+    const scaleX = bounds.width / DESIGN_WIDTH;
+    const scaleY = bounds.height / DESIGN_HEIGHT;
+    const nearWidescreen = Math.abs(bounds.width - scaleY * DESIGN_WIDTH) <= 2;
+    const scale = nearWidescreen ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+    // Center in transform space. Grid centering can snap a half-pixel origin
+    // to a whole CSS pixel before the canvas scale is applied.
+    const x = (bounds.width - DESIGN_WIDTH * scale) / 2;
+    const y = (bounds.height - DESIGN_HEIGHT * scale) / 2;
+    deck.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
     // Adjacent transformed layers can expose the stage at fractional pixel edges.
     // Overlap by one physical pixel, independent of canvas scale and display DPR.
     if (scale > 0) {
@@ -349,83 +380,8 @@ export function renderPresentationScript(nonce?: string): string {
     });
   }
 
-  function activeTransitionTiming(slide) {
-    const style = getComputedStyle(slide);
-    return {
-      duration: style.getPropertyValue("--hono-decks-slide-transition-duration").trim(),
-      easing: style.getPropertyValue("--hono-decks-slide-transition-easing").trim(),
-    };
-  }
-
-  function applyActiveTransitionTiming(slide, timing) {
-    if (timing?.duration) {
-      slide.style.setProperty("--hono-decks-active-transition-duration", timing.duration);
-    } else {
-      slide.style.removeProperty("--hono-decks-active-transition-duration");
-    }
-    if (timing?.easing) {
-      slide.style.setProperty("--hono-decks-active-transition-easing", timing.easing);
-    } else {
-      slide.style.removeProperty("--hono-decks-active-transition-easing");
-    }
-  }
-
-  function setSlideState(slide, state, direction, transition, timing) {
-    if (!slide) return;
-    slide.setAttribute("data-slide-state", state);
-    if (transition && transition !== "none" && state !== "inactive") {
-      slide.setAttribute("data-active-transition", transition);
-      applyActiveTransitionTiming(slide, timing);
-    } else {
-      slide.removeAttribute("data-active-transition");
-      applyActiveTransitionTiming(slide);
-    }
-    if (direction) {
-      slide.setAttribute("data-slide-direction", direction);
-    } else {
-      slide.removeAttribute("data-slide-direction");
-    }
-    slide.hidden = state === "inactive";
-  }
-
-  function transitionForSlide(slide) {
-    return slide?.getAttribute("data-transition") || "none";
-  }
-
-  function parseCssTime(value) {
-    const time = value.trim();
-    if (!time) return Number.NaN;
-    if (time.endsWith("ms")) return Number.parseFloat(time);
-    if (time.endsWith("s")) return Number.parseFloat(time) * 1000;
-    return Number.NaN;
-  }
-
-  function parseCssTimeList(value) {
-    return value.split(",").map(parseCssTime).filter((time) => Number.isFinite(time));
-  }
-
-  function listValue(values, index) {
-    return values.length ? values[index % values.length] : 0;
-  }
-
-  function transitionDurationMs(slide) {
-    if (!slide) return 240;
-    const style = getComputedStyle(slide);
-    const durations = parseCssTimeList(style.transitionDuration);
-    const delays = parseCssTimeList(style.transitionDelay);
-    const count = Math.max(durations.length, delays.length);
-    if (count === 0) return 240;
-    let max = 0;
-    for (let index = 0; index < count; index += 1) {
-      max = Math.max(max, listValue(durations, index) + listValue(delays, index));
-    }
-    return max;
-  }
-
-  function prefersReducedMotion() {
-    return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-  }
-
+${motionScript}
+  const { activeTransitionTiming, setSlideState, transitionForSlide, transitionDurationMs, prefersReducedMotion } = slideMotion;
   function queueNavigation(targetIndex, nextStepIndex = 0) {
     pendingNavigation = {
       targetIndex: Math.max(0, Math.min(slides.length - 1, targetIndex)),
@@ -741,7 +697,7 @@ export function renderPresentationScript(nonce?: string): string {
   }
   fitDeck();
   const initialState = readInitialState();
-  show(initialState.index, initialState.stepIndex);
+  applyInstantSlideChange(initialState.index, initialState.stepIndex);
 })();
 </script>`;
 }

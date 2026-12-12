@@ -3,10 +3,10 @@ import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { assertTestedContents, publishRequest, withoutUserConfig } from "./npm-command.mjs";
+import { releaseTag, assertTestedContents, publishRequest, withoutUserConfig } from "./npm-command.mjs";
 import { publisherEnvironment } from "./publisher.mjs";
 
-await test("only the tested package, registry and latest tag may be published", () => {
+await test("only the tested package, registry and branch-specific tag may be published", () => {
   const root = mkdtempSync(path.join(tmpdir(), "publisher-options-"));
   try {
     const args = [
@@ -20,6 +20,14 @@ await test("only the tested package, registry and latest tag may be published", 
       "https://registry.npmjs.org/",
     ];
     assert.deepEqual(publishRequest(args, root), { tag: "latest" });
+    const preview = args.map((x) => (x === "latest" ? "next" : x));
+    assert.equal(releaseTag("refs/heads/main", "push"), "latest");
+    assert.equal(releaseTag("refs/heads/next", "workflow_dispatch"), "next");
+    assert.throws(() => releaseTag("refs/heads/next", "push"));
+    assert.throws(() => releaseTag("refs/heads/feature", "workflow_dispatch"));
+    assert.deepEqual(publishRequest(preview, root, "next"), { tag: "next" });
+    assert.throws(() => publishRequest(preview, root));
+    assert.throws(() => publishRequest(args, root, "next"));
     for (const replacement of ["--force", "--no-provenance", "--ignore-scripts=false"])
       assert.throws(() => publishRequest([...args, replacement], root), /options/);
     assert.throws(
@@ -53,6 +61,11 @@ await test("semantic-release may change only the package version after quality c
   const actual = structuredClone(tested);
   actual["package/package.json"].version = "1.2.4";
   assert.doesNotThrow(() => assertTestedContents(actual, tested));
+  assert.throws(() => assertTestedContents(actual, tested, "next"));
+  actual["package/package.json"].version = "3.0.0-next.1";
+  assert.throws(() => assertTestedContents(actual, tested));
+  assertTestedContents(actual, tested, "next");
+  actual["package/package.json"].version = "1.2.4";
   for (const change of [
     (d) => {
       d["package/dist/bin.js"] = "changed";

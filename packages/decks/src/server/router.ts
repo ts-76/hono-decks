@@ -1,8 +1,8 @@
+import { resolveVisibleDeck, isDevEnabled } from "./access";
+import { serveAsset } from "./asset-handler";
+import { registerRemoteRoutes } from "./remote-routes";
 import { escapeHtml } from "../shared/html";
-import { resolveTimerDisplay, talkPlan } from "../shared/talk-time";
 import type { TalkTimerDisplay } from "../deck/model";
-import { parseDuration } from "../deck/duration";
-import { renderRemotePage } from "./remote/ui";
 import { resolveMessages, type DeckMessageOverrides } from "../shared/messages";
 import { Hono } from "hono";
 import type { Context, Env, MiddlewareHandler } from "hono";
@@ -38,7 +38,6 @@ import {
   type DeckViewerParts,
 } from "./viewer";
 import {
-  extractAssetPath,
   inferMountPath,
   isWithinMount,
   normalizeClientEntryAssetPath,
@@ -121,8 +120,11 @@ export interface DecksRouterOptions<E extends Env = any> {
   mountPath?: string;
   /** Development live-reload event stream (Server-Sent Events) URL. */
   liveReloadPath?: string;
+  devRevision?: string;
   style?: string;
   components?: SlideComponentRegistry | Record<string, SlideComponentInput>;
+  /** Component overrides keyed by the deck's frontmatter theme. */
+  themeComponents?: Record<string, Record<string, SlideComponentInput>>;
   client?: DecksClientOptions;
   document?: DeckDocumentOptions<E>;
   messages?: DeckMessageOverrides;
@@ -313,84 +315,66 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
     return c.html(renderDeckIndex(content, title, document));
   });
 
-  router.get("/:slug/assets/*", async (c) => {
-    const slug = c.req.param("slug");
-    const assetPath = extractAssetPath(c.req.path, slug);
-    const deck = await options.source.getCompiledDeck(c, slug);
-    if (!deck || (!(await isDevEnabled(c, options)) && deck.meta.draft)) {
-      return c.notFound();
-    }
-    const response = await options.source.getAsset?.(c, slug, assetPath);
-    if (!response) return c.notFound();
-    const headers = new Headers(response.headers);
-    if (await isDevEnabled(c, options)) {
-      headers.set("cache-control", "no-store");
-      headers.delete("etag");
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    }
-    const etag = headers.get("etag");
-    const candidates = c.req
-      .header("if-none-match")
-      ?.split(",")
-      .map((tag) => tag.trim().replace(/^W\//, ""));
-    if (
-      response.status === 200 &&
-      etag &&
-      !headers.get("cache-control")?.includes("no-store") &&
-      candidates?.some((tag) => tag === "*" || tag === etag.replace(/^W\//, ""))
-    ) {
-      await response.body?.cancel();
-      return new Response(null, { status: 304, headers });
-    }
-    return response;
-  });
+  router.get("/:slug/assets/*", (c) => serveAsset(c, options, c.req.param("slug")));
 
-  router.get("/:slug/render", async (c) => {
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/render`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "render", mountPath, dev, deck, slug }))) {
-      return c.notFound();
+  async function resolvePage(c: Context<E>, slug: string, surface: Exclude<DeckRouteSurface, "index">) {
+    const page = await resolveVisibleDeck(c, options, slug);
+    if (!page) return;
+    const { deck, dev } = page;
+    const suffix = surface === "viewer" ? `/${slug}` : `/${slug}/${surface}`;
+    const mountPath = resolveMountPath(c.req.path, suffix);
+    if (!(await isPageSurfaceEnabled(options, { c, surface, mountPath, dev, deck, slug }))) return;
+    return { deck, dev, mountPath };
+  }
+
+  function componentsFor(deck: CompiledDeck) {
+    const theme = deck.meta.theme;
+    const themes = options.themeComponents;
+    if (!theme || !themes || !Object.hasOwn(themes, theme)) return options.components;
+    return { ...options.components, ...themes[theme] };
+  }
+
+  router.get("/:slug/render", (c) => renderSlides(c, c.req.param("slug"), "render"));
+  router.get("/:slug/presentation", (c) => renderSlides(c, c.req.param("slug"), "presentation"));
+
+  async function renderSlides(c: Context<E>, slug: string, surface: "render" | "presentation") {
+    const page = await resolvePage(c, slug, surface);
+    if (!page) return c.notFound();
+    const { deck, dev, mountPath } = page;
+    const devRevision = dev && !options.liveReloadPath ? options.devRevision : undefined;
+    if (devRevision && c.req.method === "HEAD" && c.req.header("X-Decks-Revision") === "1") {
+      return c.body(null, 204, { "X-Decks-Revision": devRevision, "Cache-Control": "no-store" });
     }
     const clientEntry =
       options.client?.url ??
       (deck.clientEntryRequired === false ? undefined : resolveGeneratedClientEntryUrl(options.client, mountPath));
     try {
-      const document = await resolveRouterDocument(c, options, "render", mountPath, deck);
+      const document = await resolveRouterDocument(c, options, surface, mountPath, deck);
       return c.html(
         await renderCompiledDeckPageAsync({
           deck,
           mountPath,
           style: options.style,
-          components: options.components,
+          components: componentsFor(deck),
           clientEntry,
           dev,
+          devRevision,
           liveReloadPath: dev ? options.liveReloadPath : undefined,
-          speakerNotes: options.remote ? false : undefined,
+          speakerNotes: surface === "presentation" || options.remote ? false : undefined,
           document,
           messages: options.messages,
         }),
       );
     } catch (error) {
-      const message =
-        error instanceof RenderError
-          ? error.message
-          : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
-      return c.text(message, 500);
+      return renderFailure(c, error, deck, page.dev);
     }
-  });
+  }
 
   router.get("/:slug/print", async (c) => {
     const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/print`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "print", mountPath, dev, deck, slug }))) {
-      return c.notFound();
-    }
+    const page = await resolvePage(c, slug, "print");
+    if (!page) return c.notFound();
+    const { deck, mountPath } = page;
     try {
       const document = await resolveRouterDocument(c, options, "print", mountPath, deck);
       return c.html(
@@ -398,30 +382,22 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
           deck,
           mountPath,
           style: options.style,
-          components: options.components,
+          components: componentsFor(deck),
           printPreview: true,
           document,
           messages: options.messages,
         }),
       );
     } catch (error) {
-      const message =
-        error instanceof RenderError
-          ? error.message
-          : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
-      return c.text(message, 500);
+      return renderFailure(c, error, deck, page.dev);
     }
   });
 
   router.get("/:slug/overview", async (c) => {
     const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/overview`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "overview", mountPath, dev, deck, slug }))) {
-      return c.notFound();
-    }
+    const page = await resolvePage(c, slug, "overview");
+    if (!page) return c.notFound();
+    const { deck, mountPath } = page;
     try {
       const document = await resolveRouterDocument(c, options, "overview", mountPath, deck);
       return c.html(
@@ -430,17 +406,13 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
           viewerPath: createDeckPaths(mountPath, slug).viewer,
           currentSlide: positiveIntegerParam(c.req.query("slide") ?? null),
           style: options.style,
-          components: options.components,
+          components: componentsFor(deck),
           document,
           messages: options.messages,
         }),
       );
     } catch (error) {
-      const message =
-        error instanceof RenderError
-          ? error.message
-          : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
-      return c.text(message, 500);
+      return renderFailure(c, error, deck, page.dev);
     }
   });
 
@@ -460,11 +432,9 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
   if (embedOptions) {
     router.get("/:slug/embed", async (c) => {
       const slug = c.req.param("slug");
-      const deck = await options.source.getCompiledDeck(c, slug);
-      const dev = await isDevEnabled(c, options);
-      if (!deck || (!dev && deck.meta.draft)) {
-        return c.notFound();
-      }
+      const page = await resolveVisibleDeck(c, options, slug);
+      if (!page) return c.notFound();
+      const { deck, dev } = page;
       const mountPath = resolveMountPath(c.req.path, `/${slug}/embed`);
       const availablePages = await resolveViewerAvailablePages(c, options, deck, slug, mountPath, dev);
       return renderDeckExternalEmbedResponse({
@@ -478,95 +448,13 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
     });
   }
 
-  router.get("/:slug/remote", async (c) => {
-    const remote = options.remote;
-    if (!remote || !remote.namespace({ c })) return c.notFound();
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    if (!(await remote.authorize({ c, slug, role: "presenter" }))) return c.text("Forbidden", 403);
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/remote`);
-    const document = await resolveRouterDocument(c, options, "presenter", mountPath, deck);
-    c.header("Cache-Control", "private, no-store");
-    const presenterDuration = options.presenter === false ? undefined : options.presenter?.duration;
-    const duration = presenterDuration === undefined ? deck.meta.duration : parseDuration(presenterDuration, "seconds");
-    const display = resolveTimerDisplay(
-      deck.meta.timer,
-      options.presenter === false ? undefined : options.presenter?.timer,
-    );
-    return c.html(
-      renderRemotePage(deck, document, options.messages, { duration, display, plan: talkPlan(deck.slides) }),
-    );
-  });
-
-  router.get("/:slug/remote/socket", async (c) => {
-    const remote = options.remote;
-    const namespace = remote?.namespace({ c });
-    if (!remote || !namespace) return c.notFound();
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    if (!deck || (!(await isDevEnabled(c, options)) && deck.meta.draft)) return c.notFound();
-    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") return c.text("Upgrade required", 426);
-    const role = c.req.query("role");
-    if (role !== "presenter" && role !== "follower") return c.text("Forbidden", 403);
-    const origin = c.req.header("origin");
-    if ((origin && origin !== new URL(c.req.url).origin) || !(await remote.authorize({ c, slug, role }))) {
-      return c.text("Forbidden", 403);
-    }
-    const headers = new Headers(c.req.raw.headers);
-    headers.set("X-Hono-Decks-Role", role);
-    headers.set("X-Hono-Decks-Slide-Count", String(deck.slides.length));
-    const request = new Request(c.req.raw, { headers });
-    return namespace.get(namespace.idFromName(remote.session?.({ c, slug }) ?? slug)).fetch(request);
-  });
-
-  router.get("/:slug/presentation", async (c) => {
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/presentation`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "presentation", mountPath, dev, deck, slug }))) {
-      return c.notFound();
-    }
-    const clientEntry =
-      options.client?.url ??
-      (deck.clientEntryRequired === false ? undefined : resolveGeneratedClientEntryUrl(options.client, mountPath));
-    try {
-      const document = await resolveRouterDocument(c, options, "presentation", mountPath, deck);
-      return c.html(
-        await renderCompiledDeckPageAsync({
-          deck,
-          mountPath,
-          style: options.style,
-          components: options.components,
-          clientEntry,
-          speakerNotes: false,
-          dev,
-          liveReloadPath: dev ? options.liveReloadPath : undefined,
-          document,
-          messages: options.messages,
-        }),
-      );
-    } catch (error) {
-      const message =
-        error instanceof RenderError
-          ? error.message
-          : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
-      return c.text(message, 500);
-    }
-  });
+  registerRemoteRoutes(router, options, resolveMountPath, resolveRouterDocument);
 
   router.get("/:slug/presenter", async (c) => {
     const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/presenter`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "presenter", mountPath, dev, deck, slug }))) {
-      return c.notFound();
-    }
+    const page = await resolvePage(c, slug, "presenter");
+    if (!page) return c.notFound();
+    const { deck, mountPath } = page;
     if (!(await isPresenterEnabled(c, options, deck, slug, mountPath))) {
       return c.notFound();
     }
@@ -582,29 +470,21 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
           timerDisplay: options.presenter === false ? undefined : options.presenter?.timer,
           ...(await resolvePresenterRemote(c, options.remote, slug)),
           style: options.style,
-          components: options.components,
+          components: componentsFor(deck),
           document,
           messages: options.messages,
         }),
       );
     } catch (error) {
-      const message =
-        error instanceof RenderError
-          ? error.message
-          : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
-      return c.text(message, 500);
+      return renderFailure(c, error, deck, page.dev);
     }
   });
 
   router.get("/:slug", async (c) => {
     const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    const mountPath = resolveMountPath(c.req.path, `/${slug}`);
-    if (!(await isPageSurfaceEnabled(options, { c, surface: "viewer", mountPath, dev, deck, slug }))) {
-      return c.notFound();
-    }
+    const page = await resolvePage(c, slug, "viewer");
+    if (!page) return c.notFound();
+    const { deck, dev, mountPath } = page;
     const availablePages = await resolveViewerAvailablePages(c, options, deck, slug, mountPath, dev);
     return c.html(
       await renderDeckViewerPage({
@@ -662,9 +542,9 @@ export function deckContext<E extends Env = any>(
     const slug = c.req.param("slug");
     if (!slug) return c.notFound();
     const sourceContext = c as unknown as Context<E>;
-    const deck = await options.source.getCompiledDeck(sourceContext, slug);
-    const dev = await isDevEnabled(sourceContext, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
+    const page = await resolveVisibleDeck(sourceContext, options, slug);
+    if (!page) return c.notFound();
+    const { deck, dev } = page;
     const mountPath = options.mountPath ?? inferMountPath(c.req.path, slug);
     const availablePages = await resolveViewerAvailablePages(sourceContext, options, deck, slug, mountPath, dev);
     const viewer = await createDeckViewerParts({
@@ -695,23 +575,6 @@ async function resolveViewerAvailablePages<E extends Env>(
     print: await isPageSurfaceEnabled(options, { c, surface: "print", mountPath, dev, deck, slug }),
     overview: await isPageSurfaceEnabled(options, { c, surface: "overview", mountPath, dev, deck, slug }),
   };
-}
-
-async function isDevEnabled<E extends Env>(
-  c: Context<E>,
-  options: Pick<DecksRouterOptions<E>, "dev">,
-): Promise<boolean> {
-  if (typeof options.dev === "function") return Boolean(await options.dev({ c }));
-  if (typeof options.dev === "boolean") return options.dev;
-  return inferToolchainDevMode();
-}
-
-function inferToolchainDevMode(): boolean {
-  try {
-    return process.env.NODE_ENV === "development";
-  } catch {
-    return false;
-  }
 }
 
 async function resolveViewerControls<E extends Env>(
@@ -863,7 +726,7 @@ async function isPageSurfaceEnabled<E extends Env>(
   return configured !== false;
 }
 
-async function resolveRouterDocument<E extends Env>(
+export async function resolveRouterDocument<E extends Env>(
   c: Context<E>,
   options: DecksRouterOptions<E>,
   surface: Parameters<typeof resolveDeckDocument<E>>[0]["surface"],
@@ -883,6 +746,13 @@ async function resolveRouterDocument<E extends Env>(
     },
     options.document,
   );
+}
+
+function renderFailure(c: Context, error: unknown, deck: CompiledDeck, dev: boolean) {
+  if (!dev) return c.text("Failed to render deck", 500);
+  const message =
+    error instanceof RenderError ? error.message : `Render failed in ${deck.sourcePath}: ${formatErrorMessage(error)}`;
+  return c.text(message, 500);
 }
 
 function formatErrorMessage(error: unknown): string {

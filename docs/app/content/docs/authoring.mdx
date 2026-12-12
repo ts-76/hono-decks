@@ -78,6 +78,8 @@ Opening frontmatter applies to the deck. Frontmatter immediately after a slide s
 {term: <>{"Transitions"}</>, description: <><code>{"none"}</code>{", "}<code>{"fade"}</code>{", "}<code>{"fade-out"}</code>{", "}<code>{"slide-left"}</code>{", "}<code>{"slide-right"}</code>{", "}<code>{"slide-up"}</code>{", "}<code>{"slide-down"}</code>{", "}<code>{"view-transition"}</code></>},
 {term: <>{"Layouts"}</>, description: <><code>{"default"}</code>{", centered "}<code>{"cover"}</code>{", and centered "}<code>{"statement"}</code>{" are built in alongside two-cols, image-left, image-right, section, quote, and center. A custom name becomes a "}<code>{"layout-<name>"}</code>{" class that can be styled in "}<code>{"theme.css"}</code>{"."}</>}]} />
 
+By default, the next slide fades in over the previous slide in 240 ms. Set `transition: none` for an instant cut. Reduced motion and direct links to a slide skip the animation.
+
 <Callout title={"Start with title only"}>
 
 Write the content first, then add `layout` or `transition` only where they clarify the presentation.
@@ -160,6 +162,8 @@ Place `theme.css` beside `deck.mdx` to style only that deck. Start with the prov
 
 <CodeBlock filename={"decks/welcome/theme.css"} language={"css"} code={"/* decks/welcome/theme.css */\n:root {\n  --hono-decks-accent-color: #ff5b1a;\n}\n\n.slide h1 {\n  text-wrap: balance;\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
 
+Set `theme: ocean` in the deck frontmatter and register `themeComponents.ocean` in `createDecks()`. The selected theme overrides matching entries in `components`. Other entries keep their defaults. Unregistered themes use the normal components.
+
 hono-decks keeps its default styles in `@layer hono-decks.base` and `@layer hono-decks.components`, with every selector wrapped in `:where()`. Plain selectors in `theme.css` therefore override them without `!important`. Slide stacking, transitions, step reveals, and print layout stay outside the layers so a theme cannot break them; adjust those through variables such as `--hono-decks-transition-duration` and `--fire-*`.
 
 </section>
@@ -170,7 +174,9 @@ hono-decks keeps its default styles in `@layer hono-decks.base` and `@layer hono
 
 <CodeBlock filename={"Terminal"} language={"bash"} code={"npm run dev"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
 
-While the configured Vite or Wrangler `dev` command is running, saved deck sources are recompiled automatically. With Vite, supported content edits preserve the presentation and island state; client code edits or unsafe updates reload the presentation iframe and reset island state while retaining the viewer and slide/step. Direct Wrangler live reload follows Wrangler behavior. Use `npx hono-decks compile` when checking the CLI/file compiler separately. Compile errors identify the source file and slide number.
+While the configured Vite or Wrangler `dev` command is running, saved deck sources are recompiled automatically. With Vite, supported content edits preserve the presentation and island state; client code edits or unsafe updates reload the presentation iframe and reset island state while retaining the viewer and slide/step. The cf examples enable `build.devReload`. In development, visible render and presentation pages check for a new build every 1.2 seconds and reload after a change. This resets island state. Vite keeps its own live update stream.
+
+Direct Wrangler live reload follows Wrangler behavior. Use `npx hono-decks compile` when checking the CLI/file compiler separately. Compile errors identify the source file and slide number.
 
 ### Development overflow warnings
 
