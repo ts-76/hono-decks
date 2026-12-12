@@ -1,6 +1,6 @@
 import { motionScript } from "../server/viewer-bundle.js";
 import { escapeHtml } from "../shared/html";
-import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./presentation-style";
+import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./design";
 import { documentNonceAttribute } from "../server/document";
 
 export function renderDevRevisionScript(revision: string, nonce?: string): string {

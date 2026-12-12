@@ -1,3 +1,4 @@
+import { overflow } from "./style-bundle.js";
 import { documentNonceAttribute } from "../server/document";
 
 export const OVERFLOW_MESSAGES = {
@@ -29,11 +30,7 @@ export function clippedOverflow(scroll: number, client: number, overflow: string
 
 /** Separate from the presentation runtime so development diagnostics never ship in page HTML in production. */
 export function renderOverflowChecker(nonce?: string): string {
-  return `<style${documentNonceAttribute(nonce)} data-hono-decks-overflow-style>
-.hono-decks-overflow-outline{outline:4px solid var(--hono-decks-overflow-color,#ef4444);outline-offset:-4px}
-.hono-decks-overflow-warnings{position:fixed;top:12px;left:12px;z-index:101;max-width:min(440px,calc(100vw - 24px));max-height:40vh;overflow:auto;padding:10px 12px;border-radius:8px;background:var(--hono-decks-warning-background,#fef3c7);color:var(--hono-decks-warning-color,#854d0e);font:14px/1.45 sans-serif;box-shadow:0 2px 12px #0003}
-.hono-decks-overflow-warnings p{margin:0}.hono-decks-overflow-warnings p+p{margin-top:.5em}@media print{.hono-decks-overflow-warnings{display:none}.hono-decks-overflow-outline{outline:none}}
-</style><script${documentNonceAttribute(nonce)} data-hono-decks-overflow-checker>
+  return `<style${documentNonceAttribute(nonce)} data-hono-decks-overflow-style>${overflow}</style><script${documentNonceAttribute(nonce)} data-hono-decks-overflow-checker>
 (() => {
   const messages = ${JSON.stringify(OVERFLOW_MESSAGES)};
   const overflowEdges = ${overflowEdges.toString()};
