@@ -17,3 +17,4 @@ dist-dry-run/
 
 **/.hono-decks/
 /packages/decks/src/server/viewer-bundle.js
+/packages/decks/src/renderer/style-bundle.js

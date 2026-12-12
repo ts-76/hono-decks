@@ -1,3 +1,4 @@
+import "./build-styles.mjs";
 import { build, transform } from "esbuild";
 import { writeFileSync, readFileSync } from "node:fs";
 const result = await build({

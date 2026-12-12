@@ -1,0 +1,66 @@
+@layer hono-decks.base {
+  .slide.layout-two-cols > .hono-decks-slide-content:has(> .hono-decks-column) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--hono-decks-column-gap, 2rem);
+    align-content: center;
+  }
+  .slide.layout-image-left > .hono-decks-slide-content:has(> .hono-decks-layout-image),
+  .slide.layout-image-right > .hono-decks-slide-content:has(> .hono-decks-layout-image) {
+    display: grid;
+    grid-template-columns: var(--hono-decks-image-width, 45%) minmax(0, 1fr);
+    gap: var(--hono-decks-column-gap, 2rem);
+    align-items: center;
+    height: 100%;
+  }
+  .slide.layout-image-right > .hono-decks-slide-content:has(> .hono-decks-layout-image) {
+    grid-template-columns: minmax(0, 1fr) var(--hono-decks-image-width, 45%);
+  }
+  .slide.layout-image-right .hono-decks-layout-image {
+    order: 2;
+  }
+  .hono-decks-layout-image {
+    height: 100%;
+    min-height: 0;
+  }
+  .hono-decks-layout-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--hono-decks-image-radius, 0.5rem);
+  }
+  .slide.layout-section > .hono-decks-slide-content,
+  .slide.layout-quote > .hono-decks-slide-content,
+  .slide.layout-center > .hono-decks-slide-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+  }
+  .slide.layout-section h1 {
+    font-size: var(--hono-decks-section-title-size, 3rem);
+    color: var(--hono-decks-accent-color);
+  }
+  .slide.layout-quote blockquote {
+    font-size: var(--hono-decks-quote-size, 1.8rem);
+    border-left: 0.16rem solid var(--hono-decks-accent-color);
+    padding-left: 1rem;
+    margin-left: 0;
+  }
+  .slide.layout-center > .hono-decks-slide-content {
+    align-items: center;
+    text-align: center;
+  }
+  .slide.layout-cover,
+  .slide.layout-statement {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide.layout-cover > .hono-decks-slide-content,
+  .slide.layout-statement > .hono-decks-slide-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}

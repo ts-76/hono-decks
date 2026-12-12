@@ -1,0 +1,195 @@
+@layer hono-decks.components {
+  .hono-decks-code-block {
+    margin: 1rem 0;
+    max-width: 100%;
+  }
+  .hono-decks-code-caption {
+    display: inline-flex;
+    margin: 0 0 0.4rem;
+    border: 1px solid var(--hono-decks-border-color);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    background: var(--hono-decks-inline-code-background);
+    color: var(--hono-decks-muted-color);
+    font-size: 0.82rem;
+  }
+  .hono-decks-embed-frame {
+    margin: 1rem 0;
+    max-width: 100%;
+  }
+  .hono-decks-embed-viewport {
+    width: min(100%, 72rem);
+    overflow: hidden;
+  }
+  .hono-decks-embed-viewport iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .hono-decks-embed-print-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hono-decks-embed-fallback {
+    margin: 0.45rem 0 0;
+    color: var(--hono-decks-muted-color);
+    font-size: 0.84rem;
+  }
+  .hono-decks-embed-fallback a {
+    color: inherit;
+  }
+  .hono-decks-social-embed {
+    margin: 1rem 0;
+    max-width: min(100%, 42rem);
+  }
+  .hono-decks-social-card {
+    margin: 0;
+    border: 1px solid var(--hono-decks-border-color);
+    border-radius: 8px;
+    background: var(--hono-decks-card-background);
+    padding: 1rem;
+  }
+  .hono-decks-social-card p {
+    margin: 0 0 0.75rem;
+    line-height: 1.55;
+  }
+  .hono-decks-social-card footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    color: var(--hono-decks-muted-color);
+    font-size: 0.9rem;
+  }
+  .hono-decks-social-card a {
+    color: inherit;
+  }
+  .hono-decks-tweet-embed {
+    margin: 1rem 0;
+    max-width: min(100%, 42rem);
+  }
+  .hono-decks-tweet-embed .twitter-tweet {
+    margin: 0;
+    border: 1px solid var(--hono-decks-border-color);
+    border-radius: 8px;
+    background: var(--hono-decks-card-background);
+    padding: 1rem;
+  }
+  .hono-decks-tweet-embed .twitter-tweet a {
+    color: inherit;
+  }
+  .hono-decks-link-card {
+    margin: 1rem 0;
+    max-width: min(100%, 42rem);
+  }
+  .hono-decks-link-card-anchor {
+    display: grid;
+    grid-template-columns: minmax(9rem, 32%) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: stretch;
+    border: 1px solid var(--hono-decks-border-color);
+    border-radius: 8px;
+    background: var(--hono-decks-card-background);
+    padding: 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .hono-decks-link-card-body {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .hono-decks-link-card-image {
+    width: 100%;
+    height: 100%;
+    max-height: 10rem;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--hono-decks-card-image-background);
+  }
+  .hono-decks-link-card-site {
+    color: var(--hono-decks-accent-color);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+  }
+  .hono-decks-link-card-title {
+    font-weight: 700;
+  }
+  .hono-decks-link-card-description {
+    color: var(--hono-decks-muted-color);
+    line-height: 1.45;
+  }
+  .hono-decks-link-card-label {
+    color: var(--hono-decks-accent-color);
+    font-size: 0.88rem;
+  }
+  .mdx-hero {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 42%);
+    gap: 1.8rem;
+    align-items: center;
+  }
+  .mdx-hero:not(.has-image) {
+    grid-template-columns: 1fr;
+  }
+  .mdx-hero-copy {
+    min-width: 0;
+  }
+  .mdx-hero-eyebrow {
+    margin: 0 0 0.75rem;
+    color: var(--hono-decks-accent-color);
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0;
+  }
+  .mdx-hero h1 {
+    margin: 0;
+    font-size: 3rem;
+    line-height: 1.02;
+  }
+  .mdx-hero-subtitle {
+    margin: 1rem 0 0;
+    font-size: 1.125rem;
+    line-height: 1.45;
+    color: var(--hono-decks-muted-color);
+  }
+  .mdx-hero-image {
+    width: 100%;
+    height: auto;
+    max-height: 756px;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  [data-hono-decks-fire] {
+    --fire-duration: 0.18s;
+    --fire-easing: ease;
+    --fire-opacity: 0;
+    --fire-transform: translateY(0.35rem);
+    --fire-filter: none;
+  }
+  [data-fire-effect="none"] {
+    --fire-duration: 0s;
+    --fire-transform: none;
+  }
+  [data-fire-effect="fade"] {
+    --fire-transform: none;
+  }
+  [data-fire-effect="fade-up"] {
+    --fire-transform: translateY(0.85rem);
+  }
+  [data-fire-effect="scale"] {
+    --fire-transform: scale(0.96);
+  }
+  body[data-presenter-mode] .speaker-notes {
+    display: block;
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    background: var(--hono-decks-card-image-background);
+  }
+}

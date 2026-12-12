@@ -1,0 +1,113 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.hono-decks-stage {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: start;
+}
+.hono-decks-deck {
+  display: grid;
+  gap: 1rem;
+  width: var(--hono-decks-width);
+  height: var(--hono-decks-height);
+  box-sizing: border-box;
+  transform-origin: left top;
+}
+.slide {
+  aspect-ratio: 16/9;
+  overflow: hidden;
+}
+.hono-decks-embed-print-fallback,
+.hono-decks-tweet-print-fallback {
+  display: none;
+}
+@media screen {
+  .hono-decks-deck {
+    transform: var(--hono-decks-fit, none);
+  }
+  [data-hono-decks-fire] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      visibility 0s linear 0s,
+      opacity var(--fire-duration) var(--fire-easing),
+      transform var(--fire-duration) var(--fire-easing),
+      filter var(--fire-duration) var(--fire-easing);
+  }
+  [data-hono-decks-fire][data-fire-hidden] {
+    visibility: hidden;
+    opacity: var(--fire-opacity);
+    transform: var(--fire-transform);
+    filter: var(--fire-filter);
+    transition-delay: var(--fire-duration), 0s, 0s, 0s;
+  }
+  body:not([data-overview-mode]) .hono-decks-deck {
+    position: relative;
+  }
+  body:not([data-overview-mode]) .slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .slide[data-active-transition] {
+    transition:
+      opacity
+        var(
+          --hono-decks-active-transition-duration,
+          var(--hono-decks-slide-transition-duration, var(--hono-decks-transition-duration))
+        )
+        var(
+          --hono-decks-active-transition-easing,
+          var(--hono-decks-slide-transition-easing, var(--hono-decks-transition-easing))
+        ),
+      transform
+        var(
+          --hono-decks-active-transition-duration,
+          var(--hono-decks-slide-transition-duration, var(--hono-decks-transition-duration))
+        )
+        var(
+          --hono-decks-active-transition-easing,
+          var(--hono-decks-slide-transition-easing, var(--hono-decks-transition-easing))
+        );
+    will-change: opacity, transform;
+  }
+  .slide[data-slide-state="inactive"] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .slide[data-slide-state="active"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  body:not([data-overview-mode]) .slide[hidden] {
+    display: none;
+  }
+  body[data-overview-mode] .hono-decks-deck {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  body[data-overview-mode] .slide {
+    cursor: pointer;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide[data-active-transition],
+  [data-hono-decks-fire],
+  [data-hono-decks-fire][data-fire-hidden] {
+    transition: none;
+  }
+}
