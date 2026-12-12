@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyPrintLayout } from "./verify-print-layout.mjs";
 import { verifySlidePaint } from "./verify-slide-paint.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -206,6 +207,7 @@ export default function Counter() {
         }
         assert.ok(ready, log);
         if (framework === "hono" && mode === "start") {
+          await verifyPrintLayout(browser, origin + `${mountPath}/existing/print`);
           await verifySlidePaint(browser, origin + `${mountPath}/existing/render`);
         }
         const home = await fetch(origin + "/");
