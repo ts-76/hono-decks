@@ -54,8 +54,8 @@ const GROUPING_AT_RULES = new Set(["media", "supports", "container", "layer", "s
 
 /**
  * Rewrites every style rule selector to `:where(selector)`, keeping pseudo-elements
- * outside (`:where(.a)::before`). Recurses into grouping at-rules and leaves
- * `@keyframes`, `@font-face`, `@page`, and declaration blocks untouched.
+ * outside (`:where(.a)::before`). Recurses into nested rules and grouping at-rules. Leaves
+ * `@keyframes`, `@font-face`, `@page`, and declarations untouched.
  */
 export function zeroSpecificity(css: string): string {
   let output = "";
@@ -80,7 +80,8 @@ export function zeroSpecificity(css: string): string {
       output += GROUPING_AT_RULES.has(name) ? `${prelude}{${zeroSpecificity(block)}}` : `${prelude}{${block}}`;
     } else {
       const leading = /^\s*/.exec(prelude)![0];
-      output += `${leading}${wrapSelectorList(trimmed)}{${block}}`;
+      const body = block.includes("{") ? zeroSpecificity(block) : block;
+      output += `${leading}${wrapSelectorList(trimmed)}{${body}}`;
     }
     index = blockEnd + 1;
   }
@@ -94,7 +95,8 @@ function wrapSelectorList(list: string): string {
 }
 
 function wrapSelector(selector: string): string {
-  if (!selector || selector.startsWith(":where(")) return selector;
+  // Relative selectors need an explicit nesting anchor inside a functional pseudo-class.
+  if (/^[>+~]/.test(selector)) selector = `& ${selector}`;
   const pseudoElement = findPseudoElement(selector);
   const head = pseudoElement === -1 ? selector : selector.slice(0, pseudoElement);
   const tail = pseudoElement === -1 ? "" : selector.slice(pseudoElement);

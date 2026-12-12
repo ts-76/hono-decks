@@ -14,6 +14,16 @@ describe("zeroSpecificity", () => {
     expect(zeroSpecificity("::selection{x:y}")).toBe("::selection{x:y}");
   });
 
+  it("keeps nested states, relative selectors and descendants of :where at zero specificity", () => {
+    expect(
+      zeroSpecificity(
+        ":where(.root) .panel{color:red;&:hover,> .label{color:blue}@media screen{& .icon::before{x:y}}}",
+      ),
+    ).toBe(
+      ":where(:where(.root) .panel){color:red;:where(&:hover),:where(& > .label){color:blue}@media screen{:where(& .icon)::before{x:y}}}",
+    );
+  });
+
   it("recurses into grouping at-rules and leaves other at-rules alone", () => {
     expect(zeroSpecificity("@media (hover:hover){.a:hover{x:y}}@supports (a:b){.b{x:y}}")).toBe(
       "@media (hover:hover){:where(.a:hover){x:y}}@supports (a:b){:where(.b){x:y}}",
