@@ -527,6 +527,7 @@ describe("compiled deck rendering", () => {
     expect(html).not.toContain("@media print{:root{background:");
     expect(html).not.toContain("html,body{width:auto;height:auto;overflow:visible;background:");
     expect(html).not.toContain(".hono-decks-stage{display:block;width:auto;height:auto;overflow:visible;background:");
+    expect(html).toContain("body[data-hono-decks-print-preview] .slide{position:relative;");
     expect(html).toContain("--hono-decks-print-scale:.28");
     expect(html).toContain(
       ".hono-decks-deck{display:grid;grid-template-columns:1fr;grid-auto-rows:var(--hono-decks-print-slot-height);gap:var(--hono-decks-print-gap);width:calc(var(--hono-decks-print-slot-height) * 16 / 9);height:auto;margin:0 auto;transform:none!important}",
