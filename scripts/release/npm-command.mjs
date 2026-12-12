@@ -56,10 +56,15 @@ export function archiveContents(archive) {
   );
 }
 
+function assertVersion(version, tag) {
+  assert.ok(tag === "latest" || tag === "next");
+  assert.match(version, tag === "next" ? /^\d+\.\d+\.\d+-next\.[1-9]\d*$/ : /^\d+\.\d+\.\d+$/);
+}
+
 export function assertTestedContents(actual, tested, tag = "latest") {
   const actualPackage = actual["package/package.json"];
   assert.equal(actualPackage.name, "hono-decks");
-  assert.match(actualPackage.version, tag === "next" ? /^\d+\.\d+\.\d+-next\.[1-9]\d*$/ : /^\d+\.\d+\.\d+$/);
+  assertVersion(actualPackage.version, tag);
   assert.deepEqual(
     { ...actual, "package/package.json": { ...actualPackage, version: tested["package/package.json"].version } },
     tested,
@@ -67,7 +72,7 @@ export function assertTestedContents(actual, tested, tag = "latest") {
   );
 }
 
-export function pack(cli, packageRoot, directory, env) {
+export function pack(cli, packageRoot, directory, env, tag = "latest") {
   const result = JSON.parse(
     execFileSync(
       process.execPath,
@@ -76,7 +81,9 @@ export function pack(cli, packageRoot, directory, env) {
     ),
   );
   assert.equal(result.length, 1);
-  assert.match(result[0].filename, /^hono-decks-\d+\.\d+\.\d+\.tgz$/);
+  const { version, filename } = result[0];
+  assertVersion(version, tag);
+  assert.equal(filename, `hono-decks-${version}.tgz`);
   return path.join(directory, result[0].filename);
 }
 
@@ -115,7 +122,7 @@ async function main() {
       return;
     }
     const { tag } = publishRequest(args, packageRoot, channel);
-    const accepted = pack(cli, packageRoot, root, env);
+    const accepted = pack(cli, packageRoot, root, env, tag);
     assertTestedContents(
       archiveContents(accepted),
       JSON.parse(readFileSync(process.env.PUBLISHER_TESTED_CONTENTS)),

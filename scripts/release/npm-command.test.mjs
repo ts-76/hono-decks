@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { releaseTag, assertTestedContents, publishRequest, withoutUserConfig } from "./npm-command.mjs";
+import { pack, releaseTag, assertTestedContents, publishRequest, withoutUserConfig } from "./npm-command.mjs";
 import { publisherEnvironment } from "./publisher.mjs";
 
 await test("only the tested package, registry and branch-specific tag may be published", () => {
@@ -101,4 +101,23 @@ await test("publication subprocess inherits only fresh OIDC context and isolated
   for (const key of ["NPM_TOKEN", "NODE_AUTH_TOKEN", "NODE_OPTIONS", "HTTPS_PROXY"]) assert.equal(env[key], undefined);
   assert.equal(env.HOME, "/isolated");
   assert.equal(env.GITHUB_SHA, "commit");
+});
+
+await test("pack checks the exact filename and channel before opening the tarball", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "publisher-pack-"));
+  try {
+    const cli = path.join(root, "mock-pack.cjs");
+    const run = (version, tag, filename = `hono-decks-${version}.tgz`) => {
+      writeFileSync(cli, `console.log(${JSON.stringify(JSON.stringify([{ version, filename }]))})`);
+      return pack(cli, root, root, {}, tag);
+    };
+    assert.equal(run("2.3.0", "latest"), path.join(root, "hono-decks-2.3.0.tgz"));
+    assert.equal(run("3.0.0-next.1", "next"), path.join(root, "hono-decks-3.0.0-next.1.tgz"));
+    assert.throws(() => run("3.0.0-next.1", "latest"));
+    assert.throws(() => run("3.0.0", "next"));
+    assert.throws(() => run("3.0.0-next.2", "next", "hono-decks-3.0.0-next.1.tgz"));
+    assert.throws(() => run("3.0.0-next.2", "next", "../hono-decks-3.0.0-next.2.tgz"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
