@@ -304,7 +304,7 @@ export function renderPresentationScript(nonce?: string): string {
     // to a whole CSS pixel before the canvas scale is applied.
     const x = (bounds.width - DESIGN_WIDTH * scale) / 2;
     const y = (bounds.height - DESIGN_HEIGHT * scale) / 2;
-    deck.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+    deck.style.setProperty("--hono-decks-fit", "translate(" + x + "px," + y + "px) scale(" + scale + ")");
     // Adjacent transformed layers can expose the stage at fractional pixel edges.
     // Overlap by one physical pixel, independent of canvas scale and display DPR.
     if (scale > 0) {

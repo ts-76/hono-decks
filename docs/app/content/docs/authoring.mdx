@@ -164,7 +164,7 @@ Place `theme.css` beside `deck.mdx` to style only that deck. Start with the prov
 
 Set `theme: ocean` in the deck frontmatter and register `themeComponents.ocean` in `createDecks()`. The selected theme overrides matching entries in `components`. Other entries keep their defaults. Unregistered themes use the normal components.
 
-hono-decks keeps its default styles in `@layer hono-decks.base` and `@layer hono-decks.components`, with every selector wrapped in `:where()`. Plain selectors in `theme.css` therefore override them without `!important`. Slide stacking, transitions, step reveals, and print layout stay outside the layers so a theme cannot break them; adjust those through variables such as `--hono-decks-transition-duration` and `--fire-*`.
+hono-decks keeps its default styles in `@layer hono-decks.base` and `@layer hono-decks.components`, with every selector wrapped in `:where()`. Plain selectors in `theme.css` therefore override them without `!important`. Slide stacking, transitions, step reveals, and print layout stay outside the layers and can conflict with theme rules. Adjust motion through variables such as `--hono-decks-transition-duration` and `--fire-*`. Put custom animations inside `@media screen and (prefers-reduced-motion: no-preference)` to skip them in print and when readers request reduced motion.
 
 </section>
 

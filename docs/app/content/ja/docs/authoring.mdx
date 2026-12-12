@@ -168,7 +168,7 @@ URLだけの行は通常のリンクになります。外部iframeを公開す�
 
 デッキのフロントマターに `theme: ocean` と書き、`createDecks()` の `themeComponents.ocean` にコンポーネントを登録します。同名の `components` よりテーマの指定が優先されます。登録がないテーマや部品には通常の描画を使います。
 
-hono-decksの既定スタイルは`@layer hono-decks.base`と`@layer hono-decks.components`に入っており、セレクターはすべて`:where()`で包んでいます。そのため`theme.css`の単純なセレクターで、`!important`なしに上書きできます。スライドの重ね合わせ・切り替え・段階表示・印刷レイアウトはレイヤーの外に置いているため、テーマで壊れることはありません。これらは`--hono-decks-transition-duration`や`--fire-*`などの変数で調整します。
+hono-decksの既定スタイルは`@layer hono-decks.base`と`@layer hono-decks.components`に入っており、セレクターはすべて`:where()`で包んでいます。そのため`theme.css`の単純なセレクターで、`!important`なしに上書きできます。スライドの重ね合わせ・切り替え・段階表示・印刷レイアウトはレイヤーの外にあるため、テーマの指定と競合する場合があります。動きは`--hono-decks-transition-duration`や`--fire-*`などの変数で調整してください。独自のアニメーションは`@media screen and (prefers-reduced-motion: no-preference)`の中に書くと、印刷時や動きを減らす設定のときに適用されません。
 
 </section>
 

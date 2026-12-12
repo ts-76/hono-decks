@@ -332,7 +332,7 @@ body{margin:0;min-height:100vh;background:#050816;color:#eef2ff;font-family:Inte
       `
 @media (max-width:900px){html:has(.hono-decks-presenter),html:has(.hono-decks-presenter) body{height:auto;min-height:100%;overflow:auto;background:#050816}}
 .hono-decks-presenter-preview{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:#020617}
-body:not([data-overview-mode]) .hono-decks-presenter-preview .slide{position:absolute;inset:0 auto auto 0;width:var(--hono-decks-width);height:var(--hono-decks-height);aspect-ratio:16/9;max-width:none;transform-origin:left top;transition:none!important}
+body:not([data-overview-mode]) .hono-decks-presenter-preview .slide{position:absolute;inset:0 auto auto 0;width:var(--hono-decks-width);height:var(--hono-decks-height);aspect-ratio:16/9;max-width:none;transform-origin:left top;transition:none}
 .hono-decks-presenter-preview .hono-decks-slide-content{transform-origin:top left}`,
     ),
   ].join("\n");

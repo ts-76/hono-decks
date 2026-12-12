@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyStyleCascade } from "./verify-style-cascade.mjs";
 import { verifyPrintLayout } from "./verify-print-layout.mjs";
 import { verifySlidePaint } from "./verify-slide-paint.mjs";
 
@@ -95,6 +96,8 @@ export function Controls(){
  return <button data-preview-controls onClick={()=>deck.isLast.value?deck.goTo(1):deck.next()}>{deck.page.value}/{deck.count.value}</button>
 }`,
     );
+    const runtime = join(app, "src/decks.ts");
+    await writeFile(runtime, (await readFile(runtime, "utf8")).replace("createDecks({", "createDecks({ embed: {},"));
   }
   const neutralMarkdown = Boolean(process.env.HONO_MARKDOWN_PACKAGE);
   if (neutralMarkdown) {
@@ -207,6 +210,7 @@ export default function Counter() {
         }
         assert.ok(ready, log);
         if (framework === "hono" && mode === "start") {
+          await verifyStyleCascade(browser, origin + `${mountPath}/existing`);
           await verifyPrintLayout(browser, origin + `${mountPath}/existing/print`);
           await verifySlidePaint(browser, origin + `${mountPath}/existing/render`);
         }
