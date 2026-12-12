@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { composeStylesheet, HONO_DECKS_LAYER_ORDER, layer, zeroSpecificity } from "../src/renderer/style-layers";
+import { composeStylesheet, HONO_DECKS_LAYER_ORDER } from "../src/renderer/style-layers";
+import * as sheets from "../src/renderer/style-bundle.js";
+import { compileSelectors } from "../styles/compile";
+
+const zeroSpecificity = (css: string) => compileSelectors(css, "", true);
 
 describe("zeroSpecificity", () => {
   it("wraps each selector in :where and keeps pseudo-elements outside", () => {
@@ -37,14 +41,17 @@ describe("zeroSpecificity", () => {
 
 describe("layered stylesheets", () => {
   it("puts base and components at zero specificity but keeps runtime selectors", () => {
-    expect(layer("base", ".slide{x:y}")).toBe("@layer hono-decks.base{:where(.slide){x:y}}");
-    expect(layer("runtime", ".slide[hidden]{display:none}")).toBe(".slide[hidden]{display:none}");
-    expect(layer("components", " ")).toBe("");
+    expect(compileSelectors("@layer hono-decks.base{.slide{x:y}}.slide[hidden]{display:none}")).toBe(
+      "@layer hono-decks.base{:where(.slide){x:y}}.slide[hidden]{display:none}",
+    );
+    expect(compileSelectors("@layer hono-decks.components{@media screen{.a,.b:hover{x:y}}}", ".host ")).toBe(
+      "@layer hono-decks.components{@media screen{:where(.host .a),:where(.host .b:hover){x:y}}}",
+    );
   });
 
   it("keeps the deck theme and app CSS unlayered after hono-decks CSS and hoists theme imports", () => {
     const css = composeStylesheet({
-      layers: layer("base", ".slide{color:black}"),
+      layers: compileSelectors("@layer hono-decks.base{.slide{color:black}}"),
       theme: '/* theme */\n@charset "utf-8";\n@import url("https://fonts.example/a.css");\n.slide{color:red}',
       app: ".slide{color:blue}",
     });
@@ -55,6 +62,20 @@ describe("layered stylesheets", () => {
     expect(css.indexOf("@layer hono-decks.base{")).toBeLessThan(css.indexOf(".slide{color:red}"));
     expect(css.indexOf(".slide{color:red}")).toBeLessThan(css.indexOf(".slide{color:blue}"));
     expect(css).not.toContain("/* theme */");
+  });
+});
+
+describe("built-in CSS bundles", () => {
+  it("inlines self-contained styles without unresolved viewer scopes", () => {
+    for (const css of Object.values(sheets)) {
+      expect(css).not.toMatch(/@import|<\/style|!\s*important|:scope\b|\n/i);
+      expect(css).not.toBe("");
+    }
+    expect(sheets.viewer).not.toContain("[data-hono-decks-embed]");
+    expect(sheets.embed).toContain("[data-hono-decks-viewer][data-hono-decks-embed][data-hono-decks-controls-hidden]");
+    expect(sheets.embed).not.toContain("[data-remote-live]");
+    expect(sheets.presentation).not.toContain(".hono-decks-viewer-controls");
+    expect(sheets.presentation).not.toContain(".hono-decks-overview-thumb");
   });
 });
 

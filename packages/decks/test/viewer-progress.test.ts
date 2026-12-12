@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CompiledDeck } from "../src/deck/model";
 import { manifestDeckSource } from "../src/source/manifest-source";
 import { decksRouter } from "../src/server/router";
-import { baseViewerStyle, embeddedViewerStyle } from "../src/server/viewer-style";
+import { viewer as viewerCss, embed as embedCss } from "../src/renderer/style-bundle.js";
 import { deck } from "./support/router-fixtures";
 
 const fourSlides = {
@@ -72,24 +72,23 @@ describe("viewer slide progress", () => {
   });
 
   it.each([
-    ["standalone", baseViewerStyle],
-    ["embedded", embeddedViewerStyle],
-  ] as const)("draws the %s bar along the bottom edge with overridable colors", (_name, style) => {
-    const css = style();
+    ["standalone", viewerCss],
+    ["embedded", embedCss],
+  ] as const)("draws the %s bar along the bottom edge with overridable colors", (_name, css) => {
     expect(css).toMatch(
       /\.hono-decks-viewport>\[data-hono-decks-position\]\)\{position:absolute;left:0;right:0;bottom:0;[^}]*height:4px/,
     );
-    expect(css).toContain("background:var(--hono-decks-viewer-progress-track,rgba(15,23,42,.22))");
+    expect(css).toContain("background:var(--hono-decks-viewer-progress-track, rgba(15, 23, 42, 0.22))");
     expect(css).toContain(
-      "background:var(--hono-decks-viewer-progress-color,#3b82f6);transform:scaleX(var(--hono-decks-progress,0))",
+      "background:var(--hono-decks-viewer-progress-color, #3b82f6);transform:scaleX(var(--hono-decks-progress, 0))",
     );
     expect(css).toMatch(/\.hono-decks-progress-text\)\{position:absolute;width:1px;height:1px/);
     // count shows the badge at the bottom center; both lifts the badge above the bar.
-    expect(css).toMatch(/\[data-hono-decks-progress="count"\]\)\{left:50%;right:auto;bottom:max\(8px/);
+    expect(css).toMatch(/\[data-hono-decks-progress=count\]\)\{left:50%;right:auto;bottom:max\(8px/);
     expect(css).toMatch(
-      /\[data-hono-decks-progress="both"\] \.hono-decks-progress-text\)\{position:absolute;left:50%;bottom:calc\(100% \+ 8px\)/,
+      /\[data-hono-decks-progress=both\] \.hono-decks-progress-text\)\{position:absolute;left:50%;bottom:calc\(100% \+ 8px\)/,
     );
-    expect(css.indexOf('[data-hono-decks-progress="count"] .hono-decks-progress-text')).toBeGreaterThan(
+    expect(css.indexOf("[data-hono-decks-progress=count] .hono-decks-progress-text")).toBeGreaterThan(
       css.indexOf(".hono-decks-progress-text){position:absolute;width:1px"),
     );
   });

@@ -1,3 +1,4 @@
+import { presenter, presentation } from "./style-bundle.js";
 import { epochNow, formatClock, formatTalkTime, resolveTimerDisplay, talkPace, talkPlan } from "../shared/talk-time";
 import { escapeHtml } from "../shared/html";
 import type { TalkTimerDisplay } from "../deck/model";
@@ -23,8 +24,7 @@ import {
   renderLiveReloadScript,
   renderPresentationScript,
 } from "./presentation-script";
-import { basePresentationStyle } from "./presentation-style";
-import { composeStylesheet, layer } from "./style-layers";
+import { composeStylesheet } from "./style-layers";
 import { documentNonceAttribute } from "../server/document";
 import type { ResolvedDeckDocument } from "../server/document";
 
@@ -66,7 +66,7 @@ export function renderCompiledDeckPage(input: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(presentationPageTitle(deck))}</title>
-  <style data-hono-decks-presentation-style${nonceAttribute}>${composeStylesheet({ layers: basePresentationStyle(), theme: deck.themeStyle, app: input.style })}</style>
+  <style data-hono-decks-presentation-style${nonceAttribute}>${composeStylesheet({ layers: presentation, theme: deck.themeStyle, app: input.style })}</style>
   ${document.head}
 </head>
 <body${bodyAttrs.length ? ` ${bodyAttrs.join(" ")}` : ""}>
@@ -117,7 +117,7 @@ export async function renderCompiledDeckPageAsync(input: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(presentationPageTitle(deck))}</title>
-  <style data-hono-decks-presentation-style${nonceAttribute}>${composeStylesheet({ layers: basePresentationStyle(), theme: deck.themeStyle, app: input.style })}</style>
+  <style data-hono-decks-presentation-style${nonceAttribute}>${composeStylesheet({ layers: presentation, theme: deck.themeStyle, app: input.style })}</style>
   ${document.head}
 </head>
 <body${bodyAttrs.length ? ` ${bodyAttrs.join(" ")}` : ""}>
@@ -183,7 +183,7 @@ export async function renderPresenterPageAsync(input: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(formatMessage(messages.presenterTitle, { title: presentationPageTitle(deck) }))}</title>
-  <style${nonceAttribute}>${composeStylesheet({ layers: basePresenterStyle(), theme: deck.themeStyle, app: input.style })}</style>
+  <style${nonceAttribute}>${composeStylesheet({ layers: presentation + presenter, theme: deck.themeStyle, app: input.style })}</style>
   ${document.head}
 </head>
 <body>
@@ -282,60 +282,6 @@ export function mergeComponentInputs(
   if (!base) return overrides;
   if (!overrides) return base;
   return { ...base, ...overrides };
-}
-
-/** Presenter chrome on top of the presentation layers. */
-function basePresenterStyle(): string {
-  return [
-    basePresentationStyle(),
-    layer(
-      "components",
-      `
-body{margin:0;min-height:100vh;background:#050816;color:#eef2ff;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
-.hono-decks-presenter{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:16px;min-height:100vh;padding:16px}
-.hono-decks-presenter-current,.hono-decks-presenter-panel{min-width:0}
-.hono-decks-presenter-current{display:grid;grid-template-rows:auto 1fr;gap:12px;align-items:center}
-.hono-decks-presenter-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.hono-decks-presenter-controls a,.hono-decks-presenter-controls button,.hono-decks-presenter-controls span{border:1px solid rgba(148,163,184,.32);border-radius:8px;background:rgba(15,23,42,.78);color:inherit;padding:8px 10px;font:inherit;font-size:14px}
-.hono-decks-presenter-controls a,.hono-decks-presenter-controls button{display:inline-flex;align-items:center;justify-content:center;width:38px;min-height:38px;box-sizing:border-box;text-decoration:none;cursor:pointer}
-.hono-decks-presenter-controls a *,.hono-decks-presenter-controls button *{pointer-events:none;cursor:pointer}
-.hono-decks-control-icon{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;pointer-events:none}
-.hono-decks-presenter-current iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
-.hono-decks-presenter-panel{display:grid;grid-template-rows:auto auto 1fr;gap:16px}
-.hono-decks-presenter-timer,.hono-decks-presenter-next,.hono-decks-presenter-notes{min-width:0;border:1px solid rgba(148,163,184,.28);border-radius:8px;background:rgba(15,23,42,.78);padding:12px}
-.hono-decks-presenter-timer h2,.hono-decks-presenter-next h2,.hono-decks-presenter-notes h2{margin:0 0 8px;font-size:16px;color:#93c5fd}
-.hono-decks-presenter-timer-values{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
-.hono-decks-presenter-timer-values div{display:grid;gap:4px}.hono-decks-presenter-timer-values span{font-size:12px;color:var(--hono-decks-presenter-muted,#aabbd1)}
-.hono-decks-presenter-timer-values strong{font-size:22px;font-variant-numeric:tabular-nums;color:var(--hono-decks-presenter-timer-color,#fff)}
-.hono-decks-presenter-timer-values [data-pace="ahead"]{color:var(--hono-decks-presenter-ahead,#86efac)}
-.hono-decks-presenter-timer-values [data-pace="behind"],.hono-decks-presenter-timer-values [data-over="true"]{color:var(--hono-decks-presenter-behind,#fda4af)}
-.hono-decks-presenter-timer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-.hono-decks-presenter-timer-controls button,.hono-decks-presenter-timer-settings button{font:inherit;font-size:14px;color:inherit;background:var(--hono-decks-presenter-button-background,#1e293b);border:1px solid var(--hono-decks-presenter-border,#64748b);border-radius:6px;padding:6px 12px;cursor:pointer}
-.hono-decks-presenter-timer-settings{margin-top:12px;border-top:1px solid rgba(148,163,184,.2);padding-top:8px;font-size:14px;color:var(--hono-decks-presenter-muted,#aabbd1)}
-.hono-decks-presenter-timer-settings summary{cursor:pointer;width:max-content;padding:2px 0}
-.hono-decks-presenter-timer-settings[open] summary{margin-bottom:10px}
-.hono-decks-presenter-timer-target{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.hono-decks-presenter-timer-target label{display:inline-flex;align-items:center;gap:6px}
-.hono-decks-presenter-timer-target input{box-sizing:border-box;width:5em;font:inherit;font-size:14px;color:var(--hono-decks-presenter-timer-color,#fff);background:var(--hono-decks-presenter-button-background,#1e293b);border:1px solid var(--hono-decks-presenter-border,#64748b);border-radius:6px;padding:5px 8px;font-variant-numeric:tabular-nums}
-.hono-decks-presenter-timer-target [data-timer-target-default]{font-size:13px;padding:5px 10px}
-.hono-decks-presenter-timer-display{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;border:0}
-.hono-decks-presenter-timer-display legend{float:left;width:100%;padding:0;margin-bottom:4px}
-.hono-decks-presenter-timer-display label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--hono-decks-presenter-timer-color,#fff)}
-.hono-decks-presenter-timer-pace{font-size:16px;font-weight:600}
-.hono-decks-presenter-timer-values [hidden]{display:none}
-.hono-decks-presenter-no-next:not([hidden]){display:grid;place-items:center;aspect-ratio:16/9;margin:0;border-radius:6px;background:#020617;color:#93a4bd;font-size:14px}
-.hono-decks-presenter-notes article{white-space:pre-wrap;font-size:18px;line-height:1.6}
-@media (max-width:900px){.hono-decks-presenter{grid-template-columns:1fr;padding-bottom:72px}.hono-decks-presenter-panel{grid-template-rows:auto auto auto}}`,
-    ),
-    layer(
-      "runtime",
-      `
-@media (max-width:900px){html:has(.hono-decks-presenter),html:has(.hono-decks-presenter) body{height:auto;min-height:100%;overflow:auto;background:#050816}}
-.hono-decks-presenter-preview{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:6px;background:#020617}
-body:not([data-overview-mode]) .hono-decks-presenter-preview .slide{position:absolute;inset:0 auto auto 0;width:var(--hono-decks-width);height:var(--hono-decks-height);aspect-ratio:16/9;max-width:none;transform-origin:left top;transition:none}
-.hono-decks-presenter-preview .hono-decks-slide-content{transform-origin:top left}`,
-    ),
-  ].join("\n");
 }
 
 function renderPresenterScript(
