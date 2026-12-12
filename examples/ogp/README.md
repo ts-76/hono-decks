@@ -22,6 +22,8 @@ The bundled Atkinson Hyperlegible OTF files are loaded from `assets/fonts/`, so 
 
 ## Run it
 
+In a fresh checkout, run `bun install --frozen-lockfile` and `bun run build` at the repository root first. Then run these commands from `examples/ogp`.
+
 ```bash
 bun run decks:compile
 bun run dev

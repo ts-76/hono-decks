@@ -3,6 +3,8 @@
 HonoXのfile-based routingと`hono-decks`の生成routerを同じCloudflare Workerへ組み込む例です。公式`x-basic`構成に合わせ、`honox/vite`、Cloudflare dev adapter、Cloudflare build adapterを使用します。`hono-decks`の標準entry自体がruntime-safeなので、HonoX固有のVite aliasやsubpath importは不要です。
 
 ```bash
+bun install --frozen-lockfile
+bun run build
 bun run --cwd examples/honox dev
 ```
 

@@ -335,9 +335,9 @@ Use the advanced entry only when building a custom source or pipeline.
 - `examples/honox`: inserting the router into HonoX file routes with `virtual:hono-decks/honox`
 - `docs`: documentation site and embedded demo
 - `examples/ogp`: browserless build-time OGP generation with Satori
-- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent npm example pinned to published `hono-decks@1.4.6` (run `npm ci`, `npm run typecheck`, and `npm run build` inside that directory). It is excluded from the Bun workspace and checked by its own CI job. The Bun examples are listed explicitly in the root `workspaces`; add future Bun examples to that list.
+- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent npm example pinned to published `hono-decks@2.2.0` (run `npm ci`, `npm run typecheck`, and `npm run build` inside that directory). It is excluded from the Bun workspace and checked by its own CI job. The Bun examples are listed explicitly in the root `workspaces`; add future Bun examples to that list.
 
-Every example uses the same split: build settings in `hono-decks.config.ts`, runtime options in the app's decks module. The Wrangler examples compile decks before `typecheck`, `test`, `dev`, and `deploy`; run `bun run generate` at the root to compile them all.
+In a fresh checkout, run `bun install --frozen-lockfile` and then `bun run build` at the repository root before starting the Bun examples. Basic, Minimal and OGP use `decks/config.ts` for build settings and `decks/index.ts` for runtime options. Run `bun run generate` at the root to compile all three.
 
 ## Contributing
 

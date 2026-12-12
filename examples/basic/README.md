@@ -8,6 +8,7 @@ From the repository root:
 
 ```bash
 bun install --frozen-lockfile
+bun run build
 bun run --cwd examples/basic dev
 ```
 

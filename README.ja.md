@@ -335,8 +335,9 @@ advanced entry は独自 source や独自 pipeline を作る場合に限定し�
 - `examples/honox`: `virtual:hono-decks/honox` で HonoX の file route に router を追加
 - `docs`: ドキュメントサイトと埋め込みデモ
 - `examples/ogp`: Satori による browserless な build-time OGP 生成
+- [examples/void](examples/void) は npm 公開版の hono-decks 2.2.0 と Hono 4 を使います。PR の CI では公開予定のパッケージと Hono 5 の組み合わせも検証します。
 
-各 example は、ビルド設定を `hono-decks.config.ts`、ランタイムのオプションをアプリのdecksモジュールに置く同じ構成です。Wrangler の example は `typecheck`・`test`・`dev`・`deploy` の前にデッキをcompileします。ルートで `bun run generate` を実行するとまとめてcompileできます。
+初回はリポジトリのルートで `bun install --frozen-lockfile`、`bun run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `bun run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
 
 ## 開発への参加
 

@@ -10,16 +10,18 @@ Cloudflareは`examples/minimal`を新しいリポジトリのrootとして複製
 
 ## Local development
 
-`examples/minimal`から起動する場合:
+Minimal だけを複製した場合は、そのディレクトリで次のコマンドを実行します。
 
 ```bash
-bun install --frozen-lockfile
+bun install
 bun run dev
 ```
 
 monorepoのrootから起動する場合:
 
 ```bash
+bun install --frozen-lockfile
+bun run build
 bun run --cwd examples/minimal dev
 ```
 
