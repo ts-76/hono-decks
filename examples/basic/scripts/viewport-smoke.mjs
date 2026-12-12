@@ -379,8 +379,16 @@ function motionStateScript() {
       stepIndex: root?.getAttribute("data-step-index") ?? "",
       stepCount: root?.getAttribute("data-step-count") ?? "",
       activeTransitions: frameDoc?.querySelectorAll("[data-active-transition]").length ?? 0,
-      visibleFires: fires.filter((fire) => !fire.hasAttribute("data-fire-hidden")).length,
-      hiddenFires: fires.filter((fire) => fire.hasAttribute("data-fire-hidden")).length,
+      // Wait for the painted state before reversing a reveal. The attribute changes
+      // immediately, while the outgoing opacity transition can still be running.
+      visibleFires: fires.filter((fire) => {
+        const style = iframe.contentWindow.getComputedStyle(fire);
+        return !fire.hasAttribute("data-fire-hidden") && style.visibility === "visible" && style.opacity === "1";
+      }).length,
+      hiddenFires: fires.filter((fire) => {
+        const style = iframe.contentWindow.getComputedStyle(fire);
+        return fire.hasAttribute("data-fire-hidden") && style.visibility === "hidden" && style.opacity === "0";
+      }).length,
       visibleOpacityTransitionStarts: Number(root?.getAttribute("data-motion-visible-opacity-transition-starts") ?? 0)
     };
   })()`;
