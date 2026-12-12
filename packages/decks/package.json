@@ -78,10 +78,10 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "node build-browser.mjs && tsdown",
     "prepack": "bun run build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
-    "test": "vp test run",
+    "typecheck": "tsc -p browser && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
+    "test": "node build-browser.mjs && vp test run",
     "test:dist": "bun run build && vp test run --config vitest.dist.config.ts",
     "skills:validate": "intent validate skills",
     "skills:stale": "intent stale .",

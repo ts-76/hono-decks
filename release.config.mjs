@@ -1,7 +1,7 @@
 const packageRoot = "packages/decks";
 
 export default {
-  branches: ["main"],
+  branches: ["main", { name: "next", channel: "next", prerelease: "next" }],
   tagFormat: "v${version}",
   plugins: [
     [

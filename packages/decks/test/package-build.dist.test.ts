@@ -108,7 +108,7 @@ describe("package build metadata", () => {
     });
     expect(packageJson.bin).toEqual({ "hono-decks": "bin/hono-decks.js" });
     expect(packageJson.files).toEqual(expect.arrayContaining(["bin", "dist", "README.md", "README.ja.md"]));
-    expect(packageJson.scripts.build).toBe("tsdown");
+    expect(packageJson.scripts.build).toBe("node build-browser.mjs && tsdown");
     expect(packageJson.scripts.prepack).toBe("bun run build");
     // Typecheck and unit tests run against src; only the dist suite builds first.
     expect(packageJson.scripts.typecheck).not.toContain("bun run build");

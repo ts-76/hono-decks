@@ -1,8 +1,8 @@
+import { resolveVisibleDeck, isDevEnabled } from "./access";
+import { serveAsset } from "./asset-handler";
+import { registerRemoteRoutes } from "./remote-routes";
 import { escapeHtml } from "../shared/html";
-import { resolveTimerDisplay, talkPlan } from "../shared/talk-time";
 import type { TalkTimerDisplay } from "../deck/model";
-import { parseDuration } from "../deck/duration";
-import { renderRemotePage } from "./remote/ui";
 import { resolveMessages, type DeckMessageOverrides } from "../shared/messages";
 import { Hono } from "hono";
 import type { Context, Env, MiddlewareHandler } from "hono";
@@ -38,7 +38,6 @@ import {
   type DeckViewerParts,
 } from "./viewer";
 import {
-  extractAssetPath,
   inferMountPath,
   isWithinMount,
   normalizeClientEntryAssetPath,
@@ -316,42 +315,12 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
     return c.html(renderDeckIndex(content, title, document));
   });
 
-  router.get("/:slug/assets/*", async (c) => {
-    const slug = c.req.param("slug");
-    const assetPath = extractAssetPath(c.req.path, slug);
-    const deck = await options.source.getCompiledDeck(c, slug);
-    if (!deck || (!(await isDevEnabled(c, options)) && deck.meta.draft)) {
-      return c.notFound();
-    }
-    const response = await options.source.getAsset?.(c, slug, assetPath);
-    if (!response) return c.notFound();
-    const headers = new Headers(response.headers);
-    if (await isDevEnabled(c, options)) {
-      headers.set("cache-control", "no-store");
-      headers.delete("etag");
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    }
-    const etag = headers.get("etag");
-    const candidates = c.req
-      .header("if-none-match")
-      ?.split(",")
-      .map((tag) => tag.trim().replace(/^W\//, ""));
-    if (
-      response.status === 200 &&
-      etag &&
-      !headers.get("cache-control")?.includes("no-store") &&
-      candidates?.some((tag) => tag === "*" || tag === etag.replace(/^W\//, ""))
-    ) {
-      await response.body?.cancel();
-      return new Response(null, { status: 304, headers });
-    }
-    return response;
-  });
+  router.get("/:slug/assets/*", (c) => serveAsset(c, options, c.req.param("slug")));
 
   async function resolvePage(c: Context<E>, slug: string, surface: Exclude<DeckRouteSurface, "index">) {
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return;
+    const page = await resolveVisibleDeck(c, options, slug);
+    if (!page) return;
+    const { deck, dev } = page;
     const suffix = surface === "viewer" ? `/${slug}` : `/${slug}/${surface}`;
     const mountPath = resolveMountPath(c.req.path, suffix);
     if (!(await isPageSurfaceEnabled(options, { c, surface, mountPath, dev, deck, slug }))) return;
@@ -463,11 +432,9 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
   if (embedOptions) {
     router.get("/:slug/embed", async (c) => {
       const slug = c.req.param("slug");
-      const deck = await options.source.getCompiledDeck(c, slug);
-      const dev = await isDevEnabled(c, options);
-      if (!deck || (!dev && deck.meta.draft)) {
-        return c.notFound();
-      }
+      const page = await resolveVisibleDeck(c, options, slug);
+      if (!page) return c.notFound();
+      const { deck, dev } = page;
       const mountPath = resolveMountPath(c.req.path, `/${slug}/embed`);
       const availablePages = await resolveViewerAvailablePages(c, options, deck, slug, mountPath, dev);
       return renderDeckExternalEmbedResponse({
@@ -481,48 +448,7 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
     });
   }
 
-  router.get("/:slug/remote", async (c) => {
-    const remote = options.remote;
-    if (!remote || !remote.namespace({ c })) return c.notFound();
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    const dev = await isDevEnabled(c, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
-    if (!(await remote.authorize({ c, slug, role: "presenter" }))) return c.text("Forbidden", 403);
-    const mountPath = resolveMountPath(c.req.path, `/${slug}/remote`);
-    const document = await resolveRouterDocument(c, options, "presenter", mountPath, deck);
-    c.header("Cache-Control", "private, no-store");
-    const presenterDuration = options.presenter === false ? undefined : options.presenter?.duration;
-    const duration = presenterDuration === undefined ? deck.meta.duration : parseDuration(presenterDuration, "seconds");
-    const display = resolveTimerDisplay(
-      deck.meta.timer,
-      options.presenter === false ? undefined : options.presenter?.timer,
-    );
-    return c.html(
-      renderRemotePage(deck, document, options.messages, { duration, display, plan: talkPlan(deck.slides) }),
-    );
-  });
-
-  router.get("/:slug/remote/socket", async (c) => {
-    const remote = options.remote;
-    const namespace = remote?.namespace({ c });
-    if (!remote || !namespace) return c.notFound();
-    const slug = c.req.param("slug");
-    const deck = await options.source.getCompiledDeck(c, slug);
-    if (!deck || (!(await isDevEnabled(c, options)) && deck.meta.draft)) return c.notFound();
-    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") return c.text("Upgrade required", 426);
-    const role = c.req.query("role");
-    if (role !== "presenter" && role !== "follower") return c.text("Forbidden", 403);
-    const origin = c.req.header("origin");
-    if ((origin && origin !== new URL(c.req.url).origin) || !(await remote.authorize({ c, slug, role }))) {
-      return c.text("Forbidden", 403);
-    }
-    const headers = new Headers(c.req.raw.headers);
-    headers.set("X-Hono-Decks-Role", role);
-    headers.set("X-Hono-Decks-Slide-Count", String(deck.slides.length));
-    const request = new Request(c.req.raw, { headers });
-    return namespace.get(namespace.idFromName(remote.session?.({ c, slug }) ?? slug)).fetch(request);
-  });
+  registerRemoteRoutes(router, options, resolveMountPath, resolveRouterDocument);
 
   router.get("/:slug/presenter", async (c) => {
     const slug = c.req.param("slug");
@@ -616,9 +542,9 @@ export function deckContext<E extends Env = any>(
     const slug = c.req.param("slug");
     if (!slug) return c.notFound();
     const sourceContext = c as unknown as Context<E>;
-    const deck = await options.source.getCompiledDeck(sourceContext, slug);
-    const dev = await isDevEnabled(sourceContext, options);
-    if (!deck || (!dev && deck.meta.draft)) return c.notFound();
+    const page = await resolveVisibleDeck(sourceContext, options, slug);
+    if (!page) return c.notFound();
+    const { deck, dev } = page;
     const mountPath = options.mountPath ?? inferMountPath(c.req.path, slug);
     const availablePages = await resolveViewerAvailablePages(sourceContext, options, deck, slug, mountPath, dev);
     const viewer = await createDeckViewerParts({
@@ -649,23 +575,6 @@ async function resolveViewerAvailablePages<E extends Env>(
     print: await isPageSurfaceEnabled(options, { c, surface: "print", mountPath, dev, deck, slug }),
     overview: await isPageSurfaceEnabled(options, { c, surface: "overview", mountPath, dev, deck, slug }),
   };
-}
-
-async function isDevEnabled<E extends Env>(
-  c: Context<E>,
-  options: Pick<DecksRouterOptions<E>, "dev">,
-): Promise<boolean> {
-  if (typeof options.dev === "function") return Boolean(await options.dev({ c }));
-  if (typeof options.dev === "boolean") return options.dev;
-  return inferToolchainDevMode();
-}
-
-function inferToolchainDevMode(): boolean {
-  try {
-    return process.env.NODE_ENV === "development";
-  } catch {
-    return false;
-  }
 }
 
 async function resolveViewerControls<E extends Env>(
@@ -817,7 +726,7 @@ async function isPageSurfaceEnabled<E extends Env>(
   return configured !== false;
 }
 
-async function resolveRouterDocument<E extends Env>(
+export async function resolveRouterDocument<E extends Env>(
   c: Context<E>,
   options: DecksRouterOptions<E>,
   surface: Parameters<typeof resolveDeckDocument<E>>[0]["surface"],

@@ -26,13 +26,19 @@ export function withoutUserConfig(args) {
   return output;
 }
 
-export function publishRequest(args, packageRoot) {
+export function releaseTag(ref, event) {
+  if (ref === "refs/heads/main") return "latest";
+  if (ref === "refs/heads/next" && event === "workflow_dispatch") return "next";
+  throw new Error("Unexpected release ref or event");
+}
+
+export function publishRequest(args, packageRoot, tag = "latest") {
   const clean = withoutUserConfig(args);
   assert.equal(clean[0], "publish");
   assert.equal(realpathSync(clean[1]), realpathSync(packageRoot), "Unexpected package directory");
   const options = clean.slice(2);
-  assert.deepEqual(options, ["--tag", "latest", "--registry", registry], "Unexpected publication options");
-  return { tag: "latest" };
+  assert.deepEqual(options, ["--tag", tag, "--registry", registry], "Unexpected publication options");
+  return { tag };
 }
 
 export function archiveContents(archive) {
@@ -50,10 +56,10 @@ export function archiveContents(archive) {
   );
 }
 
-export function assertTestedContents(actual, tested) {
+export function assertTestedContents(actual, tested, tag = "latest") {
   const actualPackage = actual["package/package.json"];
   assert.equal(actualPackage.name, "hono-decks");
-  assert.match(actualPackage.version, /^\d+\.\d+\.\d+$/);
+  assert.match(actualPackage.version, tag === "next" ? /^\d+\.\d+\.\d+-next\.[1-9]\d*$/ : /^\d+\.\d+\.\d+$/);
   assert.deepEqual(
     { ...actual, "package/package.json": { ...actualPackage, version: tested["package/package.json"].version } },
     tested,
@@ -77,7 +83,7 @@ export function pack(cli, packageRoot, directory, env) {
 async function main() {
   assert.equal(process.env.GITHUB_ACTIONS, "true");
   assert.equal(process.env.GITHUB_REPOSITORY, "ts-76/hono-decks");
-  assert.equal(process.env.GITHUB_REF, "refs/heads/main");
+  const channel = releaseTag(process.env.GITHUB_REF, process.env.GITHUB_EVENT_NAME);
   const cli = process.env.RELEASE_CLI;
   assert.ok(cli && process.env.RUNNER_TEMP);
   verifyPublisher(cli);
@@ -108,9 +114,13 @@ async function main() {
       );
       return;
     }
-    const { tag } = publishRequest(args, packageRoot);
+    const { tag } = publishRequest(args, packageRoot, channel);
     const accepted = pack(cli, packageRoot, root, env);
-    assertTestedContents(archiveContents(accepted), JSON.parse(readFileSync(process.env.PUBLISHER_TESTED_CONTENTS)));
+    assertTestedContents(
+      archiveContents(accepted),
+      JSON.parse(readFileSync(process.env.PUBLISHER_TESTED_CONTENTS)),
+      tag,
+    );
     const publisherAudit = await auditPublisher();
     const bytes = readFileSync(accepted);
     const token = await exchangeOidc({ ...process.env, PUBLISH_PACKAGE_NAME: "hono-decks" });
