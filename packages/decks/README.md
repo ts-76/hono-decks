@@ -1,5 +1,25 @@
 # hono-decks
 
+**Next preview** requires Hono `^5.0.2`. Stay on `hono-decks@latest` for Hono 4. Check availability with `npm view hono-decks dist-tags`.
+
+Use the experimental `useDeck()` hook inside a Hono DOM slide island. Pages and `goTo(page)` start at 1. The `step` signal starts at 0. Both `isFirst` and `isLast` account for progressive reveals. Preview APIs may change.
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { useDeck } from "hono-decks/client"
+
+export function Controls() {
+  const deck = useDeck()
+  return (
+    <div>
+      <button disabled={deck.isFirst.value} onClick={deck.prev}>Prev</button>
+      <span>{deck.page.value} / {deck.count.value}</span>
+      <button disabled={deck.isLast.value} onClick={deck.next}>Next</button>
+    </div>
+  )
+}
+```
+
 English | [日本語](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.ja.md)
 
 hono-decks serves MDX slide decks from Hono applications and Cloudflare Workers. It compiles MDX into TypeScript modules at build time, so the Worker runtime does not load the filesystem or the compiler.
@@ -13,7 +33,7 @@ The cf examples enable `build.devReload`. In development, visible render and pre
 Install hono-decks in an existing app and choose its integration:
 
 ~~~sh
-npm install hono-decks@latest
+npm install hono-decks@next hono@^5.0.2
 
 # Hono + Vite
 npx hono-decks init --framework hono
@@ -28,7 +48,7 @@ npm run build
 
 For a new app, `@latest` selects the current published release. To reproduce a setup, replace it with the exact version you have verified. Upgrading from 1.x? See the [migration guide](https://github.com/ts-76/hono-decks/blob/main/MIGRATION.md).
 
-Use Hono `^4.13.16` or `^5.0.2`. The app and hono-decks must resolve the same Hono version. The Vite integration supports Vite 6, 7, and 8.
+Use Hono `^5.0.2` for this preview. The app and hono-decks must resolve the same Hono version. The Vite integration supports Vite 6, 7, and 8.
 
 Both modes preserve the existing Vite config while adding automatic compilation,
 create `hono-decks.config.ts`, `src/decks.ts`, and a sample
@@ -189,7 +209,7 @@ The examples below use Bun. npm, pnpm, and Yarn are supported as well.
 For a Vite-hosted Hono, HonoX, or Void app, use its init flow above instead of this manual compilation flow.
 
 ~~~bash
-bun add hono hono-decks
+bun add hono@^5.0.2 hono-decks@next
 bunx hono-decks init
 bunx hono-decks compile
 ~~~

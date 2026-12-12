@@ -77,6 +77,24 @@ for (const [framework, devPort, productionPort] of [
     assert.ok(entryAfter.endsWith(honoEntry.slice(honoEntry.indexOf("export default"))));
   }
   assert.equal(await readFile(join(app, "src/generated/decks.ts"), "utf8").catch(() => null), null);
+  if (framework === "hono") {
+    const dir = join(app, "decks/controls/components/client");
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      join(dir, "../index.tsx"),
+      "export const Controls={client:true,component:()=> <span>Controls</span>};",
+    );
+    await writeFile(join(app, "decks/controls/deck.mdx"), "# First\n\n<Controls />\n\n---\n\n# Second\n\n<Controls />");
+    await writeFile(
+      join(dir, "index.tsx"),
+      `/** @jsxImportSource hono/jsx/dom */
+import {useDeck} from "hono-decks/client";
+export function Controls(){
+ const deck=useDeck();
+ return <button data-preview-controls onClick={()=>deck.isLast.value?deck.goTo(1):deck.next()}>{deck.page.value}/{deck.count.value}</button>
+}`,
+    );
+  }
   const neutralMarkdown = Boolean(process.env.HONO_MARKDOWN_PACKAGE);
   if (neutralMarkdown) {
     run(
@@ -209,6 +227,14 @@ export default function Counter() {
         assert.equal((await fetch(origin + `${mountPath}/existing/assets/logo.svg`)).status, 200);
         if (mode === "start") {
           assert.equal((await fetch(origin + "/slides/existing/render")).status, 404);
+        }
+        if (framework === "hono") {
+          await page.goto(origin + `${mountPath}/controls/render`);
+          const controls = (index) =>
+            page.locator(`section[data-slide-index="${index}"][data-slide-state="active"] [data-preview-controls]`);
+          await controls(0).filter({ hasText: "1/2" }).click({ timeout: 6000 });
+          await controls(1).filter({ hasText: "2/2" }).click({ timeout: 6000 });
+          await controls(0).filter({ hasText: "1/2" }).waitFor({ timeout: 6000 });
         }
         await page.goto(origin + `${mountPath}/welcome/render`);
         assert.match(await page.textContent("body"), /Edit decks\/welcome\/deck.mdx/);

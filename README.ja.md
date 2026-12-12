@@ -1,10 +1,12 @@
 # hono-decks
 
+**next 先行版** は Hono `^5.0.2` が必要です。Hono 4 を使う場合は安定版の `hono-decks@latest` を選んでください。公開状況は `npm view hono-decks dist-tags` で確認できます。 [Release channels](./RELEASING.md) · [useDeck](./packages/decks/README.ja.md)
+
 <p align="center">
   <img src="assets/icon-512.png" alt="Honoの炎と重なったプレゼンテーションスライドを組み合わせたHono Decksアイコン" width="160" />
 </p>
 
-[English](https://github.com/ts-76/hono-decks/blob/main/README.md) | 日本語
+[English](https://github.com/ts-76/hono-decks/blob/next/README.md) | 日本語
 
 Hono / Cloudflare Workers で MDX の slide deck を配信するための monorepo です。MDX は CLI で TypeScript module に変換され、Worker は生成済み module だけを読み込みます。
 
@@ -17,7 +19,7 @@ cf のサンプルでは `build.devReload` を有効にしています。開発�
 ## 最短の導入
 
 ```bash
-bun add hono hono-decks
+bun add hono@^5.0.2 hono-decks@next
 bunx hono-decks init
 bunx hono-decks compile
 ```
@@ -361,7 +363,7 @@ copy 可能な Worker example は JSONC の Wrangler config、current compatibil
 
 破壊的変更を公開するときは、最終コミットのメッセージに`feat!:`（scope付きは`feat(scope)!:`）または`BREAKING CHANGE:` footerを残してください。squash mergeではPR本文だけでなく、最終的なコミットメッセージにこの指定があることを確認します。
 
-リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`bun run smoke:package:compat`で検証します。
+リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 5.0.2 と Vite 6・7・8 の組み合わせを`bun run smoke:package:compat`で検証します。
 
 PR の CI では次のブラウザーと PDF の検証を実行します。手元でも同じコマンドを使えます。両コマンドには`agent-browser`のChromium binaryが必要で、PDF previewの検証にはPopplerまたはmacOS Quick Lookも必要です。準備方法は[basic exampleのlocal smoke checks](examples/basic/README.md#local-smoke-checks)を参照してください。
 

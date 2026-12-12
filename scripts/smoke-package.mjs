@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageRoot = join(repoRoot, "packages", "decks");
-const honoVersion = process.env.HONO_DECKS_SMOKE_HONO_VERSION ?? "^4.13.16";
+const honoVersion = process.env.HONO_DECKS_SMOKE_HONO_VERSION ?? "5.0.2";
 const viteVersion = process.env.HONO_DECKS_SMOKE_VITE_VERSION ?? "^8.0.0";
 const temporaryRoot = mkdtempSync(join(tmpdir(), "hono-decks-package-"));
 const consumerRoot = join(temporaryRoot, "consumer");

@@ -1,5 +1,25 @@
 # hono-decks
 
+**next 先行版** は Hono `^5.0.2` が必要です。Hono 4 を使う場合は安定版の `hono-decks@latest` を選んでください。公開状況は `npm view hono-decks dist-tags` で確認できます。
+
+スライド内の Hono DOM Island で実験的な `useDeck()` を利用できます。ページ番号と `goTo(page)` は1始まりです。`step` は0始まりで、`isFirst` と `isLast` は段階表示も考慮します。先行版の API は変更される可能性があります。
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { useDeck } from "hono-decks/client"
+
+export function Controls() {
+  const deck = useDeck()
+  return (
+    <div>
+      <button disabled={deck.isFirst.value} onClick={deck.prev}>Prev</button>
+      <span>{deck.page.value} / {deck.count.value}</span>
+      <button disabled={deck.isLast.value} onClick={deck.next}>Next</button>
+    </div>
+  )
+}
+```
+
 [English](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md) | 日本語
 
 Hono と Cloudflare Workers 上で MDX のスライドを配信するためのライブラリです。ビルド時に MDX を TypeScript module へ変換し、Worker runtime ではファイルシステムや compiler を読み込みません。
@@ -13,7 +33,7 @@ cf のサンプルでは `build.devReload` を有効にしています。開発�
 既存のアプリに `hono-decks` をインストールし、構成に合わせて初期設定します。
 
 ```sh
-npm install hono-decks@latest
+npm install hono-decks@next hono@^5.0.2
 
 # Hono＋Vite
 npx hono-decks init --framework hono
@@ -28,7 +48,7 @@ npm run build
 
 新規導入では`@latest`で現在の公開版を選びます。同じ環境を再現する場合は、動作確認したバージョンを明示してください。1.x からの移行は[移行ガイド](https://github.com/ts-76/hono-decks/blob/main/MIGRATION.md#日本語)を参照してください。
 
-Hono は `^4.13.16` と `^5.0.2` に対応しています。アプリと hono-decks が同じ Hono を参照するようにしてください。Vite 連携は Vite 6、7、8 に対応します。
+先行版は Hono `^5.0.2` に対応しています。アプリと hono-decks が同じ Hono を参照するようにしてください。Vite 連携は Vite 6、7、8 に対応します。
 
 どちらも、既存の Vite 設定を保持して自動コンパイルを登録し、
 `hono-decks.config.ts`、`src/decks.ts`、サンプルの
@@ -191,7 +211,7 @@ Vite 以外で使う CLI の `hono-decks compile` と `compileDecks()` は、
 Vite を使う Hono／HonoX／Void アプリでは、以下の手動コンパイル手順ではなく、上記の init を使ってください。
 
 ```bash
-bun add hono hono-decks
+bun add hono@^5.0.2 hono-decks@next
 bunx hono-decks init
 bunx hono-decks compile
 ```

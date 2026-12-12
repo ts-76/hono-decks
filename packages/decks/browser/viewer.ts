@@ -355,6 +355,7 @@ function initialize(root: HTMLElement) {
     handleKeydown,
     unlockViewerOrientation,
     dispose() {
+      state.dispose();
       events.abort();
       clearTimeout(hideTimer);
       window.removeEventListener("message", handleMessage);

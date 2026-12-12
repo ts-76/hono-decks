@@ -1,3 +1,4 @@
+import { signal, computed, batch, effect } from "hono/jsx/signal";
 export interface Snapshot {
   index: number;
   slideCount: number;
@@ -5,9 +6,18 @@ export interface Snapshot {
   stepCount: number;
 }
 export function createViewerState(render: (value: Snapshot) => void) {
-  let current: Snapshot = { index: 0, slideCount: 1, stepIndex: 0, stepCount: 0 };
+  const slide = signal({ index: 0, slideCount: 1 });
+  const step = signal({ stepIndex: 0, stepCount: 0 });
+  const snapshot = computed(() => ({ ...slide.value, ...step.value }));
+  let initial = true;
+  const dispose = effect(() => {
+    const value = snapshot.value;
+    if (!initial) render(value);
+    initial = false;
+  });
   return {
-    getSnapshot: () => current,
+    dispose,
+    getSnapshot: () => snapshot.peek(),
     sync({
       index,
       slideCount,
@@ -26,8 +36,10 @@ export function createViewerState(render: (value: Snapshot) => void) {
         stepIndex > stepCount
       )
         return;
-      current = { index, slideCount, stepIndex, stepCount };
-      render(current);
+      batch(() => {
+        slide.value = { index, slideCount };
+        step.value = { stepIndex, stepCount };
+      });
     },
   };
 }

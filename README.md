@@ -1,10 +1,12 @@
 # hono-decks
 
+**Next preview** requires Hono `^5.0.2`. Stay on `hono-decks@latest` for Hono 4. Check availability with `npm view hono-decks dist-tags`. [Release channels](./RELEASING.md) · [useDeck](./packages/decks/README.md)
+
 <p align="center">
   <img src="assets/icon-512.png" alt="Hono Decks: Hono flame on a stack of presentation slides" width="160" />
 </p>
 
-English | [日本語](https://github.com/ts-76/hono-decks/blob/main/README.ja.md)
+English | [日本語](https://github.com/ts-76/hono-decks/blob/next/README.ja.md)
 
 This monorepo contains hono-decks, a toolkit for serving MDX slide decks from Hono applications and Cloudflare Workers. The CLI compiles MDX into TypeScript modules, so Workers only load generated modules at runtime.
 
@@ -17,7 +19,7 @@ The workspace override links the local hono-decks package. Standalone Basic, Min
 ## Quick start
 
 ```bash
-bun add hono hono-decks
+bun add hono@^5.0.2 hono-decks@next
 bunx hono-decks init
 bunx hono-decks compile
 ```
@@ -362,7 +364,7 @@ GitHub Actions publishes `hono-decks` to npm from Conventional Commits merged in
 
 For a breaking release, retain `feat!:` (or `feat(scope)!:`) or a `BREAKING CHANGE:` footer in the final commit message. When squash-merging, confirm the marker in the final squash commit message; the PR body alone is not used to determine the release.
 
-The checked-in `packages/decks/package.json` may retain an earlier bootstrap version; semantic-release updates it in the release workspace before publishing. `scripts/verify-release-baseline.mjs` checks that the tag matching that source version exists in the checked-out history. If the tag is missing, the release workflow validates the source and skips publication. Check [npm](https://www.npmjs.com/package/hono-decks) or [GitHub Releases](https://github.com/ts-76/hono-decks/releases) for the current published version. The release workflow also runs `bun run smoke:package:compat` with Hono 4 on Vite 6, 7, and 8 and Hono 5.0.2 on Vite 8.
+The checked-in `packages/decks/package.json` may retain an earlier bootstrap version; semantic-release updates it in the release workspace before publishing. `scripts/verify-release-baseline.mjs` checks that the tag matching that source version exists in the checked-out history. If the tag is missing, the release workflow validates the source and skips publication. Check [npm](https://www.npmjs.com/package/hono-decks) or [GitHub Releases](https://github.com/ts-76/hono-decks/releases) for the current published version. The release workflow also runs `bun run smoke:package:compat` with Hono 5.0.2 on Vite 6, 7, and 8.
 
 PR CI runs the following local browser and PDF checks. You can also run them locally. Both commands require the `agent-browser` Chromium binary, and PDF preview validation also needs Poppler or macOS Quick Look. See [the basic example's local smoke checks](examples/basic/README.md#local-smoke-checks) for setup details.
 
