@@ -5,6 +5,7 @@ import { escapeHtml } from "../shared/html";
 import type { TalkTimerDisplay } from "../deck/model";
 import { resolveMessages, type DeckMessageOverrides } from "../shared/messages";
 import { Hono } from "hono";
+import { defineMiddleware } from "hono/handler";
 import type { Context, Env, MiddlewareHandler } from "hono";
 import { raw } from "hono/html";
 import { renderCompiledDeckPageAsync } from "../renderer/compiled-render";
@@ -274,7 +275,7 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
   const configuredMount = options.mountPath === undefined ? undefined : normalizeMountPath(options.mountPath);
 
   if (configuredMount !== undefined) {
-    router.use("*", async (c, next) => {
+    const checkMount = defineMiddleware<E>(async (c, next) => {
       if (!isWithinMount(c.req.path, configuredMount)) {
         throw new Error(
           `hono-decks: this router was compiled for mountPath "${configuredMount}" but received "${c.req.path}". ` +
@@ -283,6 +284,7 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
       }
       await next();
     });
+    router.use("*", checkMount);
   }
   const resolveMountPath = (path: string, suffix: string): string =>
     configuredMount === undefined ? stripPathSuffix(path, suffix) : configuredMount === "/" ? "" : configuredMount;

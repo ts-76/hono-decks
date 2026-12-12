@@ -5,9 +5,8 @@ import { fileURLToPath } from "node:url";
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const smokeScript = join(repoRoot, "scripts", "smoke-package.mjs");
 const versions = [
-  ["^4.13.16", "^6.0.0"],
-  ["^4.13.16", "^7.0.0"],
-  ["^4.13.16", "^8.0.0"],
+  ["5.0.2", "^6.0.0"],
+  ["5.0.2", "^7.0.0"],
   ["5.0.2", "^8.0.0"],
 ];
 

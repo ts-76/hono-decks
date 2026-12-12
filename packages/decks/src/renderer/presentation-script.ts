@@ -312,10 +312,17 @@ export function renderPresentationScript(nonce?: string): string {
     }
   }
 
+  const listeners = new Set();
+  function getSnapshot() { return { index, stepIndex, stepCount, slideCount: slides.length }; }
+  function subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
   function publishState() {
-    const state = { type: "hono-decks:state", index, stepIndex, stepCount, slideCount: slides.length };
+    const state = { type: "hono-decks:state", ...getSnapshot() };
     writePaginationState();
     prepareNextSlide();
+    for (const listener of listeners) listener();
     if (window.parent !== window) window.parent.postMessage(state, "*");
     if (window.opener && window.opener !== window) window.opener.postMessage(state, window.location.origin);
   }
@@ -689,7 +696,7 @@ ${motionScript}
     handleCommand(message.action, message.index, message.stepIndex);
   });
 
-  window.__honoDecksPresentationRuntime = { command: handleCommand, refresh };
+  window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe };
 
   window.addEventListener("resize", fitDeck);
   if (typeof ResizeObserver !== "undefined" && stage instanceof HTMLElement) {

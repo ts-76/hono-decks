@@ -394,7 +394,9 @@ describe("compiled deck rendering", () => {
     expect(html).toContain('handleCommand("next")');
     expect(html).toContain('handleCommand("previous")');
     expect(html).toContain("handleCommand(message.action, message.index, message.stepIndex)");
-    expect(html).toContain("window.__honoDecksPresentationRuntime = { command: handleCommand, refresh }");
+    expect(html).toContain(
+      "window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe }",
+    );
     expect(html).toContain("let previousIndex = 0");
     expect(html).toContain("let isTransitioning = false");
     expect(html).toContain("let pendingNavigation = null");
@@ -414,9 +416,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain("document.startViewTransition");
     expect(html).toContain("queueNavigation(targetIndex, nextStepIndex)");
     expect(html).toContain("drainPendingNavigation()");
-    expect(html).toContain(
-      'const state = { type: "hono-decks:state", index, stepIndex, stepCount, slideCount: slides.length }',
-    );
+    expect(html).toContain('const state = { type: "hono-decks:state", ...getSnapshot() }');
     expect(html).toContain('window.parent.postMessage(state, "*")');
     expect(html).toContain("window.opener.postMessage(state, window.location.origin)");
     expect(html).toContain("function next()");
