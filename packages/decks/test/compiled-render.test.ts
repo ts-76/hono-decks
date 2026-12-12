@@ -389,7 +389,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain("function readInitialState()");
     expect(html).toContain("function writePaginationState()");
     expect(html).toContain('params.set("slide", String(index + 1))');
-    expect(html).toContain("show(initialState.index, initialState.stepIndex)");
+    expect(html).toContain("applyInstantSlideChange(initialState.index, initialState.stepIndex)");
     expect(html).toContain("function handleCommand(action, commandIndex, commandStepIndex)");
     expect(html).toContain('handleCommand("next")');
     expect(html).toContain('handleCommand("previous")');
@@ -491,11 +491,11 @@ describe("compiled deck rendering", () => {
     expect(html).not.toContain("background:linear-gradient(145deg");
     expect(html).not.toContain("border-radius:24px");
     expect(html).toContain("transform-origin:left top");
-    expect(html).toContain("grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center");
-    expect(html).toContain("box-sizing:border-box;transform-origin:center");
+    expect(html).toContain("grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:start");
+    expect(html).toContain("box-sizing:border-box;transform-origin:left top");
     expect(html).toContain("function fitDeck()");
-    expect(html).toContain("Math.min(bounds.width / DESIGN_WIDTH, bounds.height / DESIGN_HEIGHT)");
-    expect(html).toContain('deck.style.transform = "scale(" + scale + ")"');
+    expect(html).toContain("nearWidescreen ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY)");
+    expect(html).toContain('deck.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")"');
     expect(html).toContain('window.addEventListener("resize", fitDeck)');
     expect(html).toContain("new ResizeObserver(fitDeck).observe(stage)");
     expect(html).toContain("@media (prefers-reduced-motion: reduce)");

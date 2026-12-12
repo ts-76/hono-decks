@@ -293,8 +293,17 @@ export function renderPresentationScript(nonce?: string): string {
   function fitDeck() {
     if (!(stage instanceof HTMLElement) || !(deck instanceof HTMLElement)) return;
     const bounds = stage.getBoundingClientRect();
-    const scale = Math.min(bounds.width / DESIGN_WIDTH, bounds.height / DESIGN_HEIGHT);
-    deck.style.transform = "scale(" + scale + ")";
+    // The iframe rounds its CSS dimensions independently. Cover only that rounding
+    // error (at most one pixel per edge), and contain genuinely different ratios.
+    const scaleX = bounds.width / DESIGN_WIDTH;
+    const scaleY = bounds.height / DESIGN_HEIGHT;
+    const nearWidescreen = Math.abs(bounds.width - scaleY * DESIGN_WIDTH) <= 2;
+    const scale = nearWidescreen ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+    // Center in transform space. Grid centering can snap a half-pixel origin
+    // to a whole CSS pixel before the canvas scale is applied.
+    const x = (bounds.width - DESIGN_WIDTH * scale) / 2;
+    const y = (bounds.height - DESIGN_HEIGHT * scale) / 2;
+    deck.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
     // Adjacent transformed layers can expose the stage at fractional pixel edges.
     // Overlap by one physical pixel, independent of canvas scale and display DPR.
     if (scale > 0) {
@@ -410,7 +419,7 @@ export function renderPresentationScript(nonce?: string): string {
   }
 
   function transitionForSlide(slide) {
-    return slide?.getAttribute("data-transition") || "none";
+    return slide?.getAttribute("data-transition") || "fade";
   }
 
   function parseCssTime(value) {
@@ -762,7 +771,7 @@ export function renderPresentationScript(nonce?: string): string {
   }
   fitDeck();
   const initialState = readInitialState();
-  show(initialState.index, initialState.stepIndex);
+  applyInstantSlideChange(initialState.index, initialState.stepIndex);
 })();
 </script>`;
 }

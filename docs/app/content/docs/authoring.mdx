@@ -78,6 +78,8 @@ Opening frontmatter applies to the deck. Frontmatter immediately after a slide s
 {term: <>{"Transitions"}</>, description: <><code>{"none"}</code>{", "}<code>{"fade"}</code>{", "}<code>{"fade-out"}</code>{", "}<code>{"slide-left"}</code>{", "}<code>{"slide-right"}</code>{", "}<code>{"slide-up"}</code>{", "}<code>{"slide-down"}</code>{", "}<code>{"view-transition"}</code></>},
 {term: <>{"Layouts"}</>, description: <><code>{"default"}</code>{", centered "}<code>{"cover"}</code>{", and centered "}<code>{"statement"}</code>{" are built in alongside two-cols, image-left, image-right, section, quote, and center. A custom name becomes a "}<code>{"layout-<name>"}</code>{" class that can be styled in "}<code>{"theme.css"}</code>{"."}</>}]} />
 
+By default, the next slide fades in over the previous slide in 240 ms. Set `transition: none` for an instant cut. Reduced motion and direct links to a slide skip the animation.
+
 <Callout title={"Start with title only"}>
 
 Write the content first, then add `layout` or `transition` only where they clarify the presentation.

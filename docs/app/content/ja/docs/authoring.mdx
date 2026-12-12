@@ -82,6 +82,8 @@ title: Interactive slide
 {term: <>{"トランジション"}</>, description: <><code>{"none"}</code>{", "}<code>{"fade"}</code>{", "}<code>{"fade-out"}</code>{", "}<code>{"slide-left"}</code>{", "}<code>{"slide-right"}</code>{", "}<code>{"slide-up"}</code>{", "}<code>{"slide-down"}</code>{", "}<code>{"view-transition"}</code></>},
 {term: <>{"レイアウト"}</>, description: <><code>{"default"}</code>{"、中央配置の"}<code>{"cover"}</code>{"と"}<code>{"statement"}</code>{"などが標準です。独自名は"}<code>{"layout-<name>"}</code>{"クラスとして"}<code>{"theme.css"}</code>{"から指定できます。"}</>}]} />
 
+切り替えを指定しない場合は、前のスライドの上に次のスライドが約240ミリ秒で重なります。すぐに切り替えるには `transition: none` を指定します。端末の設定で動きを減らしている場合や、URL で特定のスライドを開いた場合も、アニメーションなしで表示します。
+
 <Callout title={"最初はtitleだけで十分です"}>
 
 本文を書いてから、必要なスライドにだけ`layout`や`transition`を追加すると、設定が増えすぎません。
