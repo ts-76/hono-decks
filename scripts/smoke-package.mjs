@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageRoot = join(repoRoot, "packages", "decks");
+const honoVersion = process.env.HONO_DECKS_SMOKE_HONO_VERSION ?? "^4.13.16";
 const viteVersion = process.env.HONO_DECKS_SMOKE_VITE_VERSION ?? "^8.0.0";
 const temporaryRoot = mkdtempSync(join(tmpdir(), "hono-decks-package-"));
 const consumerRoot = join(temporaryRoot, "consumer");
@@ -59,7 +60,7 @@ try {
       "--no-fund",
       "--package-lock=false",
       tarballPath,
-      "hono@^4.13.16",
+      `hono@${honoVersion}`,
       "@types/node@^26.1.1",
       "typescript@^7.0.2",
       `vite@${viteVersion}`,
@@ -100,6 +101,7 @@ import { Hono } from "hono";
 import { decks } from "./decks/index";
 const app = new Hono();
 app.route(decks.mountPath, decks.router());
+app.notFound((c) => c.text("Host fallback", 404));
 export default app;
 `,
   );
@@ -122,6 +124,8 @@ await build({ entryPoints: ["app.ts"], bundle: true, platform: "neutral", format
 import app from "./dist/worker.js";
 const response = await app.request("/decks/welcome/render");
 if (response.status !== 200 || !(await response.text()).includes("Welcome")) throw new Error("Managed consumer failed");
+const missing = await app.request("/decks/missing/render");
+if (missing.status !== 404 || (await missing.text()) !== "Host fallback") throw new Error("Host notFound failed");
 `,
   );
   run(process.execPath, ["verify.mjs"], { cwd: consumerRoot });
@@ -136,11 +140,15 @@ if (response.status !== 200 || !(await response.text()).includes("Welcome")) thr
   DecksConfig,
   DecksOptions,
 } from "hono-decks";
-import type { DecksRouterOptions } from "hono-decks/advanced";
+import { Hono } from "hono";
+import { decksRouter, type DecksRouterOptions } from "hono-decks/advanced";
 import type { HydrateSlideIslandsInput } from "hono-decks/client";
 import type { CompileDeckInput } from "hono-decks/node";
 import type { HonoDecksViteOptions } from "hono-decks/vite";
 import type { RunHonoDecksCliInput, RunHonoDecksCliResult } from "hono-decks/cli";
+
+declare const routerOptions: DecksRouterOptions;
+new Hono().route("/decks", decksRouter(routerOptions));
 
 type PublicApiSmoke = {
   config: DecksConfig;
@@ -187,7 +195,9 @@ void publicApiSmoke;
     );
   }
 
-  console.log(`Verified ${packResult.filename} on Node.js ${process.version} with Vite ${viteVersion}`);
+  console.log(
+    `Verified ${packResult.filename} on Node.js ${process.version} with Hono ${honoVersion} and Vite ${viteVersion}`,
+  );
 } finally {
   rmSync(temporaryRoot, { force: true, recursive: true });
 }
