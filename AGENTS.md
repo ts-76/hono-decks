@@ -137,3 +137,9 @@ Read [RELEASING.md](./RELEASING.md) before changing release configuration, peer 
 - Target `next` for Hono 5 experiments, including Signals, handler helpers and preview APIs. The Release workflow requires a manual dispatch on `next`. Never publish a preview under `latest`. No separate RC branch.
 - Port stable fixes forward. Review individual preview changes for compatibility before promotion. A merge into `main` can publish immediately.
 - Browser sources live in `packages/decks/browser`. Both the package build and source test commands regenerate the ignored inline bundle. Edit the TypeScript sources.
+
+## Built-in styles
+
+- Edit the CSS in `packages/decks/styles/`. Use `@layer hono-decks.base` for defaults and `@layer hono-decks.components` for themeable controls. The build wraps those selectors in `:where()`. Keep layout mechanics outside layers and use media queries for print and reduced motion.
+- Register new files in `packages/decks/build-styles.mjs`. The build and source tests regenerate the ignored `src/renderer/style-bundle.js` through `build-browser.mjs`. Run `node packages/decks/build-styles.mjs` to refresh only the CSS. Each page inlines its own styles. Theme and app CSS stay separate until rendering.
+- In `controls.css`, the build scopes layered defaults to the embed root for embedded viewers. Use `:scope` in unlayered rules to target the current viewer. Keep standalone page rules in `viewer.css` and external iframe layout in `external-embed.css`.

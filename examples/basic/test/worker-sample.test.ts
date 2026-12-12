@@ -521,7 +521,7 @@ describe("sample Worker app", () => {
     expect(html).toContain('class="motion-orbit"');
     expect(html).toContain("animation:hono-decks-motion-orbit");
     expect(html).toContain("@keyframes hono-decks-motion-orbit");
-    expect(html).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(html).toContain("@media(prefers-reduced-motion:reduce)");
     expect(html).toContain('data-transition="slide-left"');
     expect(html).toContain("--hono-decks-slide-transition-duration:420ms");
     expect(html).toContain("--hono-decks-slide-transition-easing:cubic-bezier(.2, 0, 0, 1)");

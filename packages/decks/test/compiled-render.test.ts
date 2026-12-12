@@ -239,8 +239,8 @@ describe("compiled deck rendering", () => {
 
     expect(html).toContain("data-hono-decks-fire");
     expect(html).toContain('data-fire-effect="fade-up"');
-    expect(html).toContain(":where([data-fire-effect=fade-up]){--fire-transform:translateY(.85rem)}");
-    expect(html).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(html).toContain(":where([data-fire-effect=fade-up]){--fire-transform: translateY(0.85rem)}");
+    expect(html).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
   it("keeps custom Fire effect names and theme variables", async () => {
@@ -440,21 +440,21 @@ describe("compiled deck rendering", () => {
 
     expect(html).toContain("--hono-decks-transition-duration");
     expect(html).toContain("--hono-decks-transition-easing");
-    expect(html).toContain(
+    expect(html.replace(/\s/g, "")).toContain(
       "var(--hono-decks-active-transition-duration,var(--hono-decks-slide-transition-duration,var(--hono-decks-transition-duration)))",
     );
-    expect(html).toContain(
+    expect(html.replace(/\s/g, "")).toContain(
       "var(--hono-decks-active-transition-easing,var(--hono-decks-slide-transition-easing,var(--hono-decks-transition-easing)))",
     );
-    expect(html).toContain('&[data-active-transition="fade"][data-slide-state="entering"]');
-    expect(html).toContain('&[data-active-transition="fade-out"][data-slide-state="leaving"]');
+    expect(html).toContain("&[data-active-transition=fade][data-slide-state=entering]");
+    expect(html).toContain("&[data-active-transition=fade-out][data-slide-state=leaving]");
     expect(html).toContain(
-      '&[data-active-transition="slide-left"][data-slide-direction="forward"][data-slide-state="entering"]',
+      "&[data-active-transition=slide-left][data-slide-direction=forward][data-slide-state=entering]",
     );
     expect(html).toContain(
-      '&[data-active-transition="slide-right"][data-slide-direction="backward"][data-slide-state="leaving"]',
+      "&[data-active-transition=slide-right][data-slide-direction=backward][data-slide-state=leaving]",
     );
-    expect(html).toContain('&[data-active-transition="view-transition"]');
+    expect(html).toContain("&[data-active-transition=view-transition]");
     expect(html).not.toContain('.slide[data-transition="zoom"]');
   });
 
@@ -500,18 +500,18 @@ describe("compiled deck rendering", () => {
     );
     expect(html).toContain('window.addEventListener("resize", fitDeck)');
     expect(html).toContain("new ResizeObserver(fitDeck).observe(stage)");
-    expect(html).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(html).toContain("@media(prefers-reduced-motion:reduce)");
     expect(html).not.toContain("html,body{margin:0;width:var(--hono-decks-width);height:var(--hono-decks-height)");
   });
 
   it("provides an opaque light default canvas without viewport-dependent content sizing", () => {
     const html = renderCompiledDeckPage({ deck: { ...deck, themeStyle: undefined }, mountPath: "/decks" });
     expect(html).toContain(":where(:root){color-scheme:light");
-    expect(html).toContain("--hono-decks-background:#fff");
-    expect(html).toContain("--hono-decks-color:#172033");
+    expect(html).toContain("--hono-decks-background: #fff");
+    expect(html).toContain("--hono-decks-color: #172033");
     expect(html).toContain("background:var(--hono-decks-background);color:var(--hono-decks-color);padding:1.8rem");
     expect(html).not.toMatch(/(?:padding|font-size|gap|max-height):[^;}]*[0-9](?:vw|vh)/);
-    expect(html).not.toContain("@media (max-width: 640px)");
+    expect(html).not.toContain("@media(max-width:640px)");
   });
 
   it("prints slides as an A4 portrait handout with all fires visible", () => {
@@ -530,14 +530,14 @@ describe("compiled deck rendering", () => {
     expect(html).not.toContain("html,body{width:auto;height:auto;overflow:visible;background:");
     expect(html).not.toContain(".hono-decks-stage{display:block;width:auto;height:auto;overflow:visible;background:");
     expect(html).toContain("body[data-hono-decks-print-preview] .slide{position:relative;");
-    expect(html).toContain("--hono-decks-print-scale:.28");
+    expect(html).toContain("--hono-decks-print-scale: 0.28");
     expect(html).toContain(
       ".hono-decks-deck{display:grid;grid-template-columns:1fr;grid-auto-rows:var(--hono-decks-print-slot-height);gap:var(--hono-decks-print-gap);width:calc(var(--hono-decks-print-slot-height) * 16 / 9);height:auto;margin:0 auto;transform:none}",
     );
     expect(html).toContain(
       ".slide{position:relative;width:100%;max-width:100%;height:var(--hono-decks-print-slot-height);aspect-ratio:16/9;justify-self:center;align-self:center;page-break-after:auto;break-after:auto;break-inside:avoid;transition:none;transform:none}",
     );
-    expect(html).toContain("transform:var(--hono-decks-fit,none)");
+    expect(html).toContain("transform:var(--hono-decks-fit, none)");
     expect(html).toContain(".slide.layout-cover,.slide.layout-statement{display:block}");
     expect(html).toContain(
       ".hono-decks-slide-content{position:absolute;inset:0 auto auto 0;width:var(--hono-decks-width);height:var(--hono-decks-height);box-sizing:border-box;zoom:var(--hono-decks-print-scale);overflow:hidden}",
@@ -546,7 +546,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain("body:not([data-overview-mode]) .slide[hidden]{display:block}");
     expect(html).toContain("[data-hono-decks-fire]{visibility:visible;opacity:1;transform:none;filter:none}");
     expect(html).toContain(".slide[data-slide-state]{visibility:visible;opacity:1;transform:none}");
-    expect(html).toContain("--hono-decks-print-slot-height:80mm");
+    expect(html).toContain("--hono-decks-print-slot-height: 80mm");
   });
 
   it("rewrites local relative asset image sources to manifest public paths", () => {
@@ -702,10 +702,10 @@ describe("compiled deck rendering", () => {
       mountPath: "/slides",
     });
 
-    expect(html).toContain("--hono-decks-card-background:#f1f5f9");
-    expect(html).toContain("--hono-decks-border-color:#cbd5e1");
+    expect(html).toContain("--hono-decks-card-background: #f1f5f9");
+    expect(html).toContain("--hono-decks-border-color: #cbd5e1");
     expect(html).toContain(
-      ":where(.hono-decks-link-card-anchor){display:grid;grid-template-columns:minmax(9rem,32%) minmax(0,1fr);gap:.75rem;align-items:stretch;border:1px solid var(--hono-decks-border-color);border-radius:8px;background:var(--hono-decks-card-background);padding:1rem;color:inherit;text-decoration:none}",
+      ":where(.hono-decks-link-card-anchor){display:grid;grid-template-columns:minmax(9rem,32%) minmax(0,1fr);gap:0.75rem;align-items:stretch;border:1px solid var(--hono-decks-border-color);border-radius:8px;background:var(--hono-decks-card-background);padding:1rem;color:inherit;text-decoration:none}",
     );
     expect(html).toContain('class="hono-decks-link-card"');
   });
@@ -947,7 +947,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain('alt="Hono Docs"');
     expect(html).toContain("grid-template-columns:minmax(9rem,32%) minmax(0,1fr)");
     expect(html).toContain("aspect-ratio:16/9");
-    expect(html).not.toContain("@media (max-width: 640px)");
+    expect(html).not.toContain("@media(max-width:640px)");
     expect(html).not.toContain(".hono-decks-link-card-anchor{grid-template-columns:1fr}");
     expect(html).toContain('class="hono-decks-link-card-site"');
     expect(html).toContain("Hono");

@@ -6,9 +6,11 @@ export async function verifyStyleCascade(browser, url) {
     for (const path of ["", "/render", "/print", "/overview", "/presenter", "/embed"]) {
       const response = await page.request.get(url + path);
       assert.ok(response.ok(), path);
-      const sheets = [...(await response.text()).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+      const html = await response.text();
+      assert.doesNotMatch(html, /<link\b[^>]*\brel=["']?stylesheet\b/i, path);
+      const sheets = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
       assert.ok(sheets.length, path);
-      for (const [, css] of sheets) assert.doesNotMatch(css, /!\s*important/i, path);
+      for (const [, css] of sheets) assert.doesNotMatch(css, /!\s*important|@import\b/i, path);
     }
     await page.goto(url + "/embed");
     const frame = await page.locator(".hono-decks-frame-stage iframe").boundingBox();

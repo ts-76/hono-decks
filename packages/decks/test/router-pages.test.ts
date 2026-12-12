@@ -64,7 +64,7 @@ describe("decksRouter page surfaces", () => {
     expect(html).not.toContain(
       ".hono-decks-frame-stage iframe{width:100%;height:100%;border:0;display:block;background:",
     );
-    expect(html).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(html).toContain("@media(prefers-reduced-motion:reduce)");
     expect(html).not.toContain('width="1920"');
     expect(html).not.toContain('height="1080"');
     expect(html).not.toContain("DESIGN_WIDTH");
@@ -84,14 +84,14 @@ describe("decksRouter page surfaces", () => {
     expect(html).toContain(
       ":where(.hono-decks-viewport>[data-hono-decks-position]){position:absolute;left:0;right:0;bottom:0",
     );
-    expect(html).toContain("@media (orientation:landscape) and (max-height:600px)");
+    expect(html).toContain("@media(orientation:landscape)and (max-height:600px)");
     expect(html).toContain("bottom:auto;flex-direction:column");
-    expect(html).toContain("@media (pointer:coarse)");
+    expect(html).toContain("@media(pointer:coarse)");
     expect(html).toContain(
-      ':where(.hono-decks-viewer-controls [data-hono-decks-navigation-control="fullscreen"]),:where(.hono-decks-viewer-controls [data-hono-decks-print]){display:none}',
+      ":where(.hono-decks-viewer-controls [data-hono-decks-navigation-control=fullscreen]),:where(.hono-decks-viewer-controls [data-hono-decks-print]){display:none}",
     );
     expect(html).toContain(
-      ':where(.hono-decks-viewer-controls [data-hono-decks-navigation-control="previous"]),:where(.hono-decks-viewer-controls [data-hono-decks-navigation-control="next"])',
+      ":where(.hono-decks-viewer-controls [data-hono-decks-navigation-control=previous]),:where(.hono-decks-viewer-controls [data-hono-decks-navigation-control=next])",
     );
     expect(html).toContain('data-action="previous"');
     expect(html).toContain('data-action="next"');
@@ -110,13 +110,13 @@ describe("decksRouter page surfaces", () => {
     expect(html).toContain("writeViewerPaginationState(message)");
     expect(html).toContain('params.set("slide", String(message.index + 1))');
     expect(html).toContain('content="width=device-width, initial-scale=1, viewport-fit=cover"');
-    expect(html).toContain("@supports (height:100dvh)");
+    expect(html).toContain("@supports (height: 100dvh)");
     expect(html).toContain("grid-template-rows:minmax(0,1fr)");
     expect(html).toContain("padding:env(safe-area-inset-top,0)");
     expect(html).toContain("container-type:size");
     expect(html).toContain(".hono-decks-viewer-stage{display:grid;place-items:center;justify-content:center");
-    expect(html).toContain("@supports (width:1cqw)");
-    expect(html).toContain("bottom:max(.25rem,env(safe-area-inset-bottom,0))");
+    expect(html).toContain("@supports (width: 1cqw)");
+    expect(html).toContain("bottom:max(0.25rem,env(safe-area-inset-bottom,0))");
     expect(html).toContain('root.setAttribute("data-step-index", String(message.stepIndex ?? 0))');
     expect(html).toContain('root.setAttribute("data-step-count", String(message.stepCount ?? 0))');
     expect(html).not.toContain('String(message.stepIndex) + " / " + String(message.stepCount)');
