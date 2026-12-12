@@ -11,7 +11,7 @@ interface Runtime {
 declare global {
   interface Window {
     __honoDecksViewerRuntime?: Runtime;
-    __honoDecksPresentationRuntime?: { command(action: string, index?: number): void };
+    __honoDecksPresentationRuntime?: { command(this: void, action: string, index?: number): void };
   }
 }
 const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-hono-decks-viewer]"));

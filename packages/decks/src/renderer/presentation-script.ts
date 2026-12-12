@@ -381,6 +381,7 @@ export function renderPresentationScript(nonce?: string): string {
   }
 
 ${motionScript}
+  const { activeTransitionTiming, setSlideState, transitionForSlide, transitionDurationMs, prefersReducedMotion } = slideMotion;
   function queueNavigation(targetIndex, nextStepIndex = 0) {
     pendingNavigation = {
       targetIndex: Math.max(0, Math.min(slides.length - 1, targetIndex)),

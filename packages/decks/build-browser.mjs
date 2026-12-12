@@ -13,6 +13,8 @@ const result = await build({
 // The presentation runtime calls these helpers inside its existing closure.
 const motion = await transform(readFileSync(new URL("./browser/motion.ts", import.meta.url), "utf8"), {
   loader: "ts",
+  format: "iife",
+  globalName: "slideMotion",
   target: "es2022",
   supported: { "inline-script": false },
 });
