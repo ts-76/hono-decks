@@ -396,11 +396,13 @@ describe("decksRouter page surfaces", () => {
       "html[data-hono-decks-print-preview]{width:auto;height:auto;min-height:100%;overflow:visible}",
     );
     expect(html).toContain(".slide:nth-of-type(3n):not(:last-child){page-break-after:always;break-after:page}");
-    expect(html).toContain("body:not([data-overview-mode]) .slide{position:relative}");
+    expect(html).toContain(
+      ".slide{position:relative;width:100%;max-width:100%;height:var(--hono-decks-print-slot-height)",
+    );
     expect(html).toContain(".slide.layout-cover,.slide.layout-statement{display:block}");
     expect(html).toContain("zoom:var(--hono-decks-print-scale)");
     expect(html).toContain(
-      ".hono-decks-embed-viewport iframe,.hono-decks-tweet-embed iframe,.hono-decks-tweet-embed .twitter-tweet{display:none!important}",
+      ".hono-decks-embed-viewport iframe,.hono-decks-tweet-embed iframe,.hono-decks-tweet-embed .twitter-tweet{display:none}",
     );
     expect(html).toContain('params.get("autoprint") !== "1"');
     expect(html).toContain("window.requestAnimationFrame(() => window.print())");

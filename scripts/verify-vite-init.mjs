@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyStyleCascade } from "./verify-style-cascade.mjs";
 import { verifyPrintLayout } from "./verify-print-layout.mjs";
 import { verifySlidePaint } from "./verify-slide-paint.mjs";
 
@@ -78,6 +79,10 @@ for (const [framework, devPort, productionPort] of [
     assert.ok(entryAfter.endsWith(honoEntry.slice(honoEntry.indexOf("export default"))));
   }
   assert.equal(await readFile(join(app, "src/generated/decks.ts"), "utf8").catch(() => null), null);
+  if (framework === "hono") {
+    const runtime = join(app, "src/decks.ts");
+    await writeFile(runtime, (await readFile(runtime, "utf8")).replace("createDecks({", "createDecks({ embed: {},"));
+  }
   const neutralMarkdown = Boolean(process.env.HONO_MARKDOWN_PACKAGE);
   if (neutralMarkdown) {
     run(
@@ -189,6 +194,7 @@ export default function Counter() {
         }
         assert.ok(ready, log);
         if (framework === "hono" && mode === "start") {
+          await verifyStyleCascade(browser, origin + `${mountPath}/existing`);
           await verifyPrintLayout(browser, origin + `${mountPath}/existing/print`);
           await verifySlidePaint(browser, origin + `${mountPath}/existing/render`);
         }
