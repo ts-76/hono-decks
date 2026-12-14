@@ -15,11 +15,11 @@
     "hono": "5.0.2",
     "hono-decks": "workspace:*",
     "honox": "0.1.63",
-    "honoxpress": "0.6.6"
+    "honoxpress": "0.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
-    "@hono/vite-build": "^1.11.1",
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@hono/vite-build": "^1.13.0",
     "@hono/vite-dev-server": "^0.26.1",
     "@mdx-js/rollup": "3.1.1",
     "remark-frontmatter": "5.0.0",
@@ -28,6 +28,6 @@
     "typescript": "^7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "wrangler": "4.171.1"
+    "wrangler": "4.173.1"
   }
 }
