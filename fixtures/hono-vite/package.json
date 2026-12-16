@@ -13,7 +13,7 @@
     "@hono/node-server": "2.1.11"
   },
   "devDependencies": {
-    "vite": "8.3.4",
+    "vite": "8.3.7",
     "@hono/vite-build": "1.11.1",
     "@hono/vite-dev-server": "0.26.1",
     "@types/node": "24.0.0",
