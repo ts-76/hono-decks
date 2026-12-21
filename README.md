@@ -17,9 +17,9 @@ The workspace override links the local hono-decks package. Standalone Basic, Min
 ## Quick start
 
 ```bash
-bun add hono hono-decks
-bunx hono-decks init
-bunx hono-decks compile
+pnpm add hono hono-decks
+pnpm exec hono-decks init
+pnpm exec hono-decks compile
 ```
 
 `init` creates three files and adds `/.hono-decks/` to `.gitignore`:
@@ -149,7 +149,7 @@ import { createDecks } from "virtual:hono-decks";
 export const decks = createDecks();
 ```
 
-The Vite plugin triggers a full reload after a successful compile. With either integration, users only need to run the existing `bun run dev` command. `hono-decks compile --watch` remains available as a lower-level option for custom tooling.
+The Vite plugin triggers a full reload after a successful compile. With either integration, users only need to run the existing `pnpm run dev` command. `hono-decks compile --watch` remains available as a lower-level option for custom tooling.
 
 Use `hono-decks compile --config path/to/config.ts` only when the config file has a custom name.
 
@@ -335,19 +335,19 @@ Use the advanced entry only when building a custom source or pipeline.
 - `examples/honox`: inserting the router into HonoX file routes with `virtual:hono-decks/honox`
 - `docs`: documentation site and embedded demo
 - `examples/ogp`: browserless build-time OGP generation with Satori
-- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent npm example pinned to published `hono-decks@2.2.0` (run `npm ci`, `npm run typecheck`, and `npm run build` inside that directory). It is excluded from the Bun workspace and checked by its own CI job. The Bun examples are listed explicitly in the root `workspaces`; add future Bun examples to that list.
+- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent pnpm example pinned to published `hono-decks@2.2.0`. Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` inside that directory. The other examples are listed in `pnpm-workspace.yaml`.
 
-In a fresh checkout, run `bun install --frozen-lockfile` and then `bun run build` at the repository root before starting the Bun examples. Basic, Minimal and OGP use `decks/config.ts` for build settings and `decks/index.ts` for runtime options. Run `bun run generate` at the root to compile all three.
+In a fresh checkout, run `pnpm install --frozen-lockfile` and then `pnpm run build` at the repository root before starting the Bun examples. Basic, Minimal and OGP use `decks/config.ts` for build settings and `decks/index.ts` for runtime options. Run `pnpm run generate` at the root to compile all three.
 
 ## Contributing
 
 ```bash
-bun install
-bun run --cwd packages/decks test   # unit tests against src, no build needed
-bun run check                       # full gate (build, generate, lint+format, typecheck, tests)
+pnpm install
+pnpm --dir packages/decks run test   # unit tests against src, no build needed
+pnpm run check                       # full gate (build, generate, lint+format, typecheck, tests)
 ```
 
-Workspace typechecks and tests run in parallel. `*.dist.test.ts` files inspect the published build and run through `bun run --cwd packages/decks test:dist`.
+Workspace typechecks and tests run in parallel. `*.dist.test.ts` files inspect the published build and run through `pnpm --dir packages/decks run test:dist`.
 
 ## Cloudflare
 
@@ -358,17 +358,17 @@ For documentation authoring, component locations, and site configuration, see [t
 
 ## Maintainer release flow
 
-GitHub Actions publishes `hono-decks` to npm from Conventional Commits merged into `main`. semantic-release determines the next version from the latest release tag and subsequent commits: `feat` produces a minor release, `fix` and `perf` produce patch releases, and breaking changes produce a major release. `fix(ci)` does not trigger a release. CI runs `bun run check` for pull requests. On `main`, the release workflow runs the same checks and `bun run smoke:package:compat` before semantic-release.
+GitHub Actions publishes `hono-decks` to npm from Conventional Commits merged into `main`. semantic-release determines the next version from the latest release tag and subsequent commits: `feat` produces a minor release, `fix` and `perf` produce patch releases, and breaking changes produce a major release. `fix(ci)` does not trigger a release. CI runs `pnpm run check` for pull requests. On `main`, the release workflow runs the same checks and `pnpm run smoke:package:compat` before semantic-release.
 
 For a breaking release, retain `feat!:` (or `feat(scope)!:`) or a `BREAKING CHANGE:` footer in the final commit message. When squash-merging, confirm the marker in the final squash commit message; the PR body alone is not used to determine the release.
 
-The checked-in `packages/decks/package.json` may retain an earlier bootstrap version; semantic-release updates it in the release workspace before publishing. `scripts/verify-release-baseline.mjs` checks that the tag matching that source version exists in the checked-out history. If the tag is missing, the release workflow validates the source and skips publication. Check [npm](https://www.npmjs.com/package/hono-decks) or [GitHub Releases](https://github.com/ts-76/hono-decks/releases) for the current published version. The release workflow also runs `bun run smoke:package:compat` with Hono 4 on Vite 6, 7, and 8 and Hono 5.0.2 on Vite 8.
+The checked-in `packages/decks/package.json` may retain an earlier bootstrap version; semantic-release updates it in the release workspace before publishing. `scripts/verify-release-baseline.mjs` checks that the tag matching that source version exists in the checked-out history. If the tag is missing, the release workflow validates the source and skips publication. Check [npm](https://www.npmjs.com/package/hono-decks) or [GitHub Releases](https://github.com/ts-76/hono-decks/releases) for the current published version. The release workflow also runs `pnpm run smoke:package:compat` with Hono 4 on Vite 6, 7, and 8 and Hono 5.0.2 on Vite 8.
 
 PR CI runs the following local browser and PDF checks. You can also run them locally. Both commands require the `agent-browser` Chromium binary, and PDF preview validation also needs Poppler or macOS Quick Look. See [the basic example's local smoke checks](examples/basic/README.md#local-smoke-checks) for setup details.
 
 ```bash
-bun run smoke:viewport
-bun run smoke:pdf
+pnpm run smoke:viewport
+pnpm run smoke:pdf
 ```
 
 The local `smoke:pdf` check renders the `/print` surface with a developer-local browser; it does not call `/export.pdf` or Cloudflare Browser Run. The production export route uses the `BROWSER` binding. To validate that deployed or remote-bound path, set an origin and export token, then run the credentialed smoke:
@@ -376,20 +376,20 @@ The local `smoke:pdf` check renders the `/print` surface with a developer-local 
 ```bash
 export HONO_DECKS_BROWSER_RUN_ORIGIN=https://your-worker.example.com
 export HONO_DECKS_BROWSER_RUN_TOKEN=your-export-token
-bun run smoke:browser-run
+pnpm run smoke:browser-run
 ```
 
 This credentialed check requires a deployed or remote-bound Worker and is not part of generic CI or release validation until such an environment is configured.
 
 For repeatable credentialed validation, configure the protected `browser-run-smoke` environment with the `HONO_DECKS_BROWSER_RUN_ORIGIN` environment variable and `HONO_DECKS_BROWSER_RUN_TOKEN` secret, restrict it to `main`, and trigger the `Browser Run smoke` workflow manually. This workflow calls the real `/export.pdf` route and uploads the returned PDFs; it does not install or invoke a local browser.
 
-The command block below mirrors the checks and release command that GitHub Actions runs after the merge; do not treat `bun run release` as part of the pre-merge browser/PDF gate.
+The command block below mirrors the checks and release command that GitHub Actions runs after the merge; do not treat `pnpm run release` as part of the pre-merge browser/PDF gate.
 
 ```bash
-bun install --frozen-lockfile
-bun run check
-bun run smoke:package:compat
-bun run release
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run smoke:package:compat
+pnpm run release
 ```
 
 For a new baseline, first publish the exact version in `packages/decks/package.json` and create the matching annotated tag before enabling publication. `npm publish` requires an npm account login and 2FA. Configure GitHub Actions as a Trusted Publisher in the npm settings for the `hono-decks` package:
@@ -504,3 +504,9 @@ createDecks({
 ```
 
 Templates such as `slidePosition` and `progressText` accept `{current}` and `{total}`; `slideCount` and `slideCountOne` accept `{count}`. Existing `viewer.controls.labels` take precedence for viewer controls. `DeckMessages`, `resolveMessages`, and `formatMessage` are exported for custom surfaces.
+
+## 開発時のチェック
+
+pnpm 12.21.0 で `pnpm install --frozen-lockfile` を実行します。依存パッケージの新しいバージョンは公開から3日後に採用でき、インストール時のスクリプトは無効です。
+
+`pnpm run check` でまとめて検査します。個別に実行する場合は `pnpm run lint:secrets`（Secretlint）、`pnpm run lint`（Oxlint）、`pnpm run format:check`（Oxfmt）を使います。`pnpm run format` で整形できます。

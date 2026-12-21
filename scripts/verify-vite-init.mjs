@@ -3,7 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyStyleCascade } from "./verify-style-cascade.mjs";
 import { verifyPrintLayout } from "./verify-print-layout.mjs";
@@ -35,8 +35,12 @@ for (const [framework, devPort, productionPort] of [
   ["honox", 5396, 5397],
 ]) {
   const app = join(root, framework);
-  await cp(join(repo, `fixtures/${framework}-vite`), app, { recursive: true });
-  run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", join(root, packed[0].filename)], app);
+  await cp(join(repo, `fixtures/${framework}-vite`), app, {
+    recursive: true,
+    filter: (path) =>
+      !["node_modules", "dist", ".void", ".wrangler", ".cloudflare", ".hono-decks"].includes(basename(path)),
+  });
+  run("pnpm", ["add", "--ignore-scripts", join(root, packed[0].filename)], app);
   const require = createRequire(join(app, "package.json"));
   assert.throws(() => require.resolve("void-plugin-hono-jsx"));
   const packageBefore = await readFile(join(app, "package.json"), "utf8");
@@ -86,12 +90,10 @@ for (const [framework, devPort, productionPort] of [
   const neutralMarkdown = Boolean(process.env.HONO_MARKDOWN_PACKAGE);
   if (neutralMarkdown) {
     run(
-      "npm",
+      "pnpm",
       [
-        "install",
+        "add",
         "--ignore-scripts",
-        "--no-audit",
-        "--no-fund",
         resolve(process.env.HONO_MARKDOWN_PACKAGE),
         "yaml@2.9.1",
         "shiki@4.5.0",
@@ -127,12 +129,12 @@ export default function Counter() {
 }`,
     );
   }
-  console.log(run("npm", ["run", "typecheck"], app));
+  console.log(run("pnpm", ["run", "typecheck"], app));
   if (framework === "honox") {
     const catchAll = join(app, "app/routes/[...path].tsx");
     await writeFile(catchAll, 'export default () => new Response("existing catch-all");');
     let failure;
-    run("npm", ["run", "build"], app);
+    run("pnpm", ["run", "build"], app);
     try {
       execFileSync(process.execPath, ["dist/index.js"], { cwd: app, timeout: 5000, stdio: ["ignore", "pipe", "pipe"] });
     } catch (error) {
@@ -141,12 +143,12 @@ export default function Counter() {
     assert.ok(failure && String(failure.stderr).includes("conflicts with HonoX route"));
     await rm(catchAll);
   }
-  console.log(run("npm", ["run", "build"], app));
-  console.log(run("npm", ["run", "typecheck"], app));
+  console.log(run("pnpm", ["run", "build"], app));
+  console.log(run("pnpm", ["run", "typecheck"], app));
   assert.equal(await readFile(join(app, "src/generated/decks.ts"), "utf8").catch(() => null), null);
   await assertRuntimeGraph(join(app, "dist"));
   const { chromium } = require("playwright");
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, channel: "chromium" });
   const modes = [];
   let mountPath = "/slides";
   try {
@@ -155,19 +157,15 @@ export default function Counter() {
       ["start", productionPort],
     ]) {
       if (mode === "start") {
-        console.log(run("npm", ["run", "build"], app));
-        console.log(run("npm", ["run", "typecheck"], app));
+        console.log(run("pnpm", ["run", "build"], app));
+        console.log(run("pnpm", ["run", "typecheck"], app));
       }
       assert.equal(await readFile(join(app, "src/generated/decks.ts"), "utf8").catch(() => null), null);
-      const server = spawn(
-        "npm",
-        ["run", mode, ...(mode === "dev" ? ["--", "--port", String(port), "--strictPort"] : [])],
-        {
-          cwd: app,
-          detached: true,
-          stdio: ["ignore", "pipe", "pipe"],
-        },
-      );
+      const server = spawn("pnpm", ["run", mode, ...(mode === "dev" ? ["--port", String(port), "--strictPort"] : [])], {
+        cwd: app,
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       let log = "";
       server.stdout.on("data", (data) => {
         log += data;

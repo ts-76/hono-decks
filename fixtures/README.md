@@ -1,10 +1,16 @@
 # Standalone init consumers
 
-These fixtures are existing apps before hono-decks initialization. They are not
-workspace members. Install the built hono-decks tarball, then run
-`hono-decks init --framework hono` in `hono-vite`, or `--framework honox` in
+Each fixture installs independently with pnpm 12.21.0. Run
+`pnpm install --frozen-lockfile` in the fixture directory. Each directory
+has its own lockfile and policy (three-day release delay, install scripts
+disabled, exotic transitive dependencies blocked). The remote-worker
+fixture is local only. Never deploy it.
+
+For the Vite apps, install the built hono-decks tarball with
+`pnpm add /path/to/hono-decks.tgz`, then run
+`pnpm exec hono-decks init --framework hono` in `hono-vite`, or `--framework honox` in
 `honox-vite`. Existing scripts, pages, middleware, and MDX author files are kept.
-Use the ordinary `npm run dev` and `npm run build` commands.
+Use the ordinary `pnpm run dev` and `pnpm run build` commands.
 
 After building the package, run `node scripts/verify-vite-init.mjs` from the
 repository root with Node 24.22.1. It copies and installs both apps in temporary
@@ -26,7 +32,16 @@ the injected development client URL, its successful response, and real reloads.
 The consumers, screenshots, server logs, and `evidence.json` are retained.
 Playwright Chromium must be installed. No deployment is performed.
 
-The pinned host versions are Hono 5.0.2, HonoX 0.1.63, Vite 8.3.4,
+The pinned host versions are Hono 5.0.2, HonoX 0.1.63, Vite 8.3.7,
 `@hono/vite-build` 1.11.1, and `@hono/vite-dev-server` 0.26.1.
 The Void consumer has additional adapter prerequisites; see
 `void-markdown/README.md` and `scripts/verify-void-markdown.mjs`.
+
+The verification scripts use `npm pack` to test the archive intended for npm
+publication. Consumer installs and builds use pnpm by default. To run the
+additional npm compatibility checks from the repository root after building:
+
+```sh
+CONSUMER_PACKAGE_MANAGER=npm node scripts/smoke-package.mjs
+CONSUMER_PACKAGE_MANAGER=npm node scripts/verify-void-markdown.mjs
+```

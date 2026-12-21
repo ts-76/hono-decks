@@ -22,14 +22,14 @@ The bundled Atkinson Hyperlegible OTF files are loaded from `assets/fonts/`, so 
 
 ## Run it
 
-In a fresh checkout, run `bun install --frozen-lockfile` and `bun run build` at the repository root first. Then run these commands from `examples/ogp`.
+In a fresh checkout, run `pnpm install --frozen-lockfile` and `pnpm run build` at the repository root first. Then run these commands from `examples/ogp`.
 
 ```bash
-bun run decks:compile
-bun run dev
+pnpm run decks:compile
+pnpm run dev
 ```
 
-Open `/decks/welcome` and inspect `/decks/welcome/og.png`. `bun run check` also verifies the PNG signature and dimensions, type-checks the Worker and build script, and performs a Wrangler dry run.
+Open `/decks/welcome` and inspect `/decks/welcome/og.png`. `pnpm run check` also verifies the PNG signature and dimensions, type-checks the Worker and build script, and performs a Wrangler dry run.
 
 Wrangler watches `decks`, `scripts`, and `assets/fonts`. The custom build regenerates both deck modules and OGP files.
 

@@ -17,11 +17,11 @@
   },
   {
     "name": "@npmcli/arborist",
-    "version": "9.9.3"
+    "version": "9.9.4"
   },
   {
     "name": "@npmcli/config",
-    "version": "10.14.0"
+    "version": "10.14.1"
   },
   {
     "name": "@npmcli/fs",
@@ -57,7 +57,7 @@
   },
   {
     "name": "@npmcli/promise-spawn",
-    "version": "9.0.1"
+    "version": "9.0.2"
   },
   {
     "name": "@npmcli/query",
@@ -273,15 +273,15 @@
   },
   {
     "name": "libnpmdiff",
-    "version": "8.1.14"
+    "version": "8.1.15"
   },
   {
     "name": "libnpmexec",
-    "version": "10.3.4"
+    "version": "10.3.6"
   },
   {
     "name": "libnpmfund",
-    "version": "7.0.28"
+    "version": "7.0.29"
   },
   {
     "name": "libnpmorg",
@@ -289,7 +289,7 @@
   },
   {
     "name": "libnpmpack",
-    "version": "9.1.15"
+    "version": "9.1.16"
   },
   {
     "name": "libnpmpublish",
@@ -373,7 +373,7 @@
   },
   {
     "name": "npm",
-    "version": "11.21.1"
+    "version": "11.21.3"
   },
   {
     "name": "npm-audit-report",
@@ -421,7 +421,7 @@
   },
   {
     "name": "pacote",
-    "version": "21.5.1"
+    "version": "21.5.2"
   },
   {
     "name": "parse-conflict-json",
@@ -477,7 +477,7 @@
   },
   {
     "name": "semver",
-    "version": "7.8.5"
+    "version": "7.8.6"
   },
   {
     "name": "signal-exit",

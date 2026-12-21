@@ -15,7 +15,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // *.dist.test.ts inspect the published build; `bun run test:dist` builds first.
+    // *.dist.test.ts inspect the published build; `pnpm run test:dist` builds first.
     exclude: [...configDefaults.exclude, "**/*.dist.test.ts"],
   },
 });

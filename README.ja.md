@@ -17,9 +17,9 @@ cf のサンプルでは `build.devReload` を有効にしています。開発�
 ## 最短の導入
 
 ```bash
-bun add hono hono-decks
-bunx hono-decks init
-bunx hono-decks compile
+pnpm add hono hono-decks
+pnpm exec hono-decks init
+pnpm exec hono-decks compile
 ```
 
 `init` は次の 3 ファイルを作り、`.gitignore` に `/.hono-decks/` を追加します。
@@ -149,7 +149,7 @@ import { createDecks } from "virtual:hono-decks";
 export const decks = createDecks();
 ```
 
-Vite pluginはcompile成功後にfull reloadを通知します。どちらも利用者が実行するコマンドは既存の `bun run dev` だけです。`hono-decks compile --watch` は独自ツールへ組み込む場合の低レベルな選択肢として残しています。
+Vite pluginはcompile成功後にfull reloadを通知します。どちらも利用者が実行するコマンドは既存の `pnpm run dev` だけです。`hono-decks compile --watch` は独自ツールへ組み込む場合の低レベルな選択肢として残しています。
 
 config を別名にした場合だけ `hono-decks compile --config path/to/config.ts` を使います。
 
@@ -337,17 +337,17 @@ advanced entry は独自 source や独自 pipeline を作る場合に限定し�
 - `examples/ogp`: Satori による browserless な build-time OGP 生成
 - [examples/void](examples/void) は npm 公開版の hono-decks 2.2.0 と Hono 4 を使います。PR の CI では公開予定のパッケージと Hono 5 の組み合わせも検証します。
 
-初回はリポジトリのルートで `bun install --frozen-lockfile`、`bun run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `bun run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
+初回はリポジトリのルートで `pnpm install --frozen-lockfile`、`pnpm run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `pnpm run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
 
 ## 開発への参加
 
 ```bash
-bun install
-bun run --cwd packages/decks test   # src に対する単体テスト(ビルド不要)
-bun run check                       # 全体の検証(build、generate、lint＋format、typecheck、test)
+pnpm install
+pnpm --dir packages/decks run test   # src に対する単体テスト(ビルド不要)
+pnpm run check                       # 全体の検証(build、generate、lint＋format、typecheck、test)
 ```
 
-各ワークスペースの typecheck と test は並列で実行します。公開ビルドを検査する `*.dist.test.ts` は `bun run --cwd packages/decks test:dist` で実行します。
+各ワークスペースの typecheck と test は並列で実行します。公開ビルドを検査する `*.dist.test.ts` は `pnpm --dir packages/decks run test:dist` で実行します。
 
 ## Cloudflare
 
@@ -357,17 +357,17 @@ copy 可能な Worker example は JSONC の Wrangler config、current compatibil
 
 ## Maintainer release flow
 
-`main`に入ったConventional Commitsをもとに、GitHub Actionsが`hono-decks`をnpmへ公開します。semantic-releaseは最新のリリースタグと、それ以降のコミットから次のバージョンを決めます。`feat`はマイナー、`fix`と`perf`はパッチ、破壊的変更はメジャーリリースになります。`fix(ci)`はリリースの対象外です。PRでは`bun run check`を実行し、`main`のRelease workflowでは同じ確認と`bun run smoke:package:compat`を通した後に公開します。
+`main`に入ったConventional Commitsをもとに、GitHub Actionsが`hono-decks`をnpmへ公開します。semantic-releaseは最新のリリースタグと、それ以降のコミットから次のバージョンを決めます。`feat`はマイナー、`fix`と`perf`はパッチ、破壊的変更はメジャーリリースになります。`fix(ci)`はリリースの対象外です。PRでは`pnpm run check`を実行し、`main`のRelease workflowでは同じ確認と`pnpm run smoke:package:compat`を通した後に公開します。
 
 破壊的変更を公開するときは、最終コミットのメッセージに`feat!:`（scope付きは`feat(scope)!:`）または`BREAKING CHANGE:` footerを残してください。squash mergeではPR本文だけでなく、最終的なコミットメッセージにこの指定があることを確認します。
 
-リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`bun run smoke:package:compat`で検証します。
+リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`pnpm run smoke:package:compat`で検証します。
 
 PR の CI では次のブラウザーと PDF の検証を実行します。手元でも同じコマンドを使えます。両コマンドには`agent-browser`のChromium binaryが必要で、PDF previewの検証にはPopplerまたはmacOS Quick Lookも必要です。準備方法は[basic exampleのlocal smoke checks](examples/basic/README.md#local-smoke-checks)を参照してください。
 
 ```bash
-bun run smoke:viewport
-bun run smoke:pdf
+pnpm run smoke:viewport
+pnpm run smoke:pdf
 ```
 
 ローカルの`smoke:pdf`は開発者環境のbrowserで`/print` surfaceをPDF化するチェックであり、`/export.pdf`やCloudflare Browser Runは呼びません。本番のexport routeは`BROWSER` bindingを使います。deploy済みまたはremote bindingのWorker経路を検証する場合は、originとexport tokenを設定してcredentialed smokeを実行してください。
@@ -375,20 +375,20 @@ bun run smoke:pdf
 ```bash
 export HONO_DECKS_BROWSER_RUN_ORIGIN=https://your-worker.example.com
 export HONO_DECKS_BROWSER_RUN_TOKEN=your-export-token
-bun run smoke:browser-run
+pnpm run smoke:browser-run
 ```
 
 このcredentialed checkにはdeploy済みまたはremote bindingのWorkerが必要なため、その環境を設定するまではgeneric CIやrelease validationには含めません。
 
 credentialed validationを繰り返し実行する場合は、protectedな`browser-run-smoke` environmentに`HONO_DECKS_BROWSER_RUN_ORIGIN` variableと`HONO_DECKS_BROWSER_RUN_TOKEN` secretを設定し、`main`だけを対象にして`Browser Run smoke` workflowを手動起動してください。このworkflowは実際の`/export.pdf` routeを呼び、返却されたPDFをartifactとして保存します。local browserのinstallや実行は行いません。
 
-次のコマンドブロックはmerge後にGitHub Actionsが実行する確認とrelease commandを示したものです。`bun run release`はmerge前のbrowser/PDF手動gateには含めません。
+次のコマンドブロックはmerge後にGitHub Actionsが実行する確認とrelease commandを示したものです。`pnpm run release`はmerge前のbrowser/PDF手動gateには含めません。
 
 ```bash
-bun install --frozen-lockfile
-bun run check
-bun run smoke:package:compat
-bun run release
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run smoke:package:compat
+pnpm run release
 ```
 
 新しい基準を作る場合は、`packages/decks/package.json` のversionを先に公開し、同じcommitへ対応するannotated tagを付けます。`npm publish` には npm account のloginと2FAが必要です。npmの `hono-decks` package settingsでは、GitHub ActionsのTrusted Publisherを次の内容で登録します。

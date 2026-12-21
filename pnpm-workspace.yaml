@@ -1,0 +1,11 @@
+minimumReleaseAge: 4320
+blockExoticSubdeps: true
+ignoreScripts: true
+packages: ["packages/*", "examples/basic", "examples/minimal", "examples/honox", "examples/ogp", "docs"]
+catalog: { "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0", "vite-plus": "1.9.0" }
+overrides:
+  handlebars: 4.7.10
+  hono-decks: "workspace:*"
+  vite: "npm:@voidzero-dev/vite-plus-core@8.4.0"
+  "@hono/vite-dev-server>@hono/node-server": 2.1.11
+  "@hono/vite-dev-server>minimatch": 11.0.18

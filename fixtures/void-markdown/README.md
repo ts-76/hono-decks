@@ -1,7 +1,7 @@
 # Void Hono Markdown consumer
 
 This standalone fixture uses real package tarballs. It is not a workspace member.
-It requires Node 24.21.0 and `void-plugin-hono-jsx@^0.6.0` with its standalone
+It requires pnpm 12.21.0, Node 24.22.1 and `void-plugin-hono-jsx@^0.6.0` with its standalone
 compiler and client exports. By default, verification lets init install the
 published adapter. No registry publication is performed by verification.
 
@@ -13,8 +13,8 @@ node scripts/verify-void-markdown.mjs
 
 The verifier installs the hono-decks tarball and the fixture's pinned dependencies into a
 temporary directory, runs `init --framework void --install`, verifies the generated
-`^0.6.0` adapter dependency, then cold `npm run build`
-and cold `npm run dev` without a preceding compile, and checks dev/preview in Chromium.
+`^0.6.0` adapter dependency, then cold `pnpm run build`
+and cold `pnpm run dev` without a preceding compile, and checks dev/preview in Chromium.
 It starts with missing Markdown dependencies, verifies automatic installation, and tests all four island policies, independent state, context, CSS, and component edits. It also runs separate CLI failure/rollback checks. A non-root Vite asset base
 checks development-client loading and reloads. Changing an imported mount-path
 settings file during dev switches Markdown and MDX routes and their asset URLs,
@@ -27,9 +27,9 @@ To test a local adapter instead, set
 passes `--adapter <tarball>` explicitly.
 
 For manual authoring, copy this fixture to an empty directory and install the
-local package tarballs with `npm install /path/decks.tgz /path/adapter.tgz`.
-Run `npx hono-decks init --framework void`, then `npm run dev` and open
-`/slides/welcome` or `/slides/demo`. `npm run build` also generates slides.
+local package tarballs with `pnpm add /path/decks.tgz /path/adapter.tgz`.
+Run `pnpm exec hono-decks init --framework void`, then `pnpm run dev` and open
+`/slides/welcome` or `/slides/demo`. `pnpm run build` also generates slides.
 No package script edits or manual compilation are needed. Vite uses in-memory
 modules through `virtual:hono-decks`; no generated source directory is created.
 

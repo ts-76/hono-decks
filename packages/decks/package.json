@@ -79,13 +79,13 @@
   },
   "scripts": {
     "build": "node build-browser.mjs && tsdown",
-    "prepack": "bun run build",
+    "prepack": "pnpm run build",
     "typecheck": "tsc -p browser && tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
     "test": "node build-browser.mjs && vp test run",
-    "test:dist": "bun run build && vp test run --config vitest.dist.config.ts",
+    "test:dist": "pnpm run build && vp test run --config vitest.dist.config.ts",
     "skills:validate": "intent validate skills",
     "skills:stale": "intent stale .",
-    "check": "bun run typecheck && bun run test && bun run test:dist && bun run skills:validate"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run test:dist && pnpm run skills:validate"
   },
   "dependencies": {
     "@babel/parser": "^8.1.5",

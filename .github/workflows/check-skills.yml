@@ -47,10 +47,13 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 20
+          node-version: "24.24.0"
 
       - name: Install intent
-        run: npm install -g @tanstack/intent
+        run: |
+          npm install --global --ignore-scripts pnpm@12.21.0
+          pnpm install --frozen-lockfile
+          echo "$GITHUB_WORKSPACE/packages/decks/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Validate skills
         run: intent validate --github-summary
@@ -73,10 +76,13 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 20
+          node-version: "24.24.0"
 
       - name: Install intent
-        run: npm install -g @tanstack/intent
+        run: |
+          npm install --global --ignore-scripts pnpm@12.21.0
+          pnpm install --frozen-lockfile
+          echo "$GITHUB_WORKSPACE/packages/decks/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Check skills
         id: stale

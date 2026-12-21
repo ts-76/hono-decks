@@ -21,7 +21,7 @@ describe("development scripts", () => {
   it("uses Wrangler's custom build watcher for deck authoring", async () => {
     const wranglerJson = await readFile(new URL("../wrangler.config.ts", import.meta.url), "utf8");
 
-    expect(wranglerJson).toContain('command: "bun run decks:compile:hook"');
+    expect(wranglerJson).toContain('command: "pnpm run decks:compile:hook"');
     expect(wranglerJson).toContain('watchDir: ["decks"]');
     expect(wranglerJson).not.toContain('"alias"');
     expect(wranglerJson).not.toContain("../../packages/decks");
@@ -88,7 +88,7 @@ describe("development scripts", () => {
     expect(workflow).toContain("vars.HONO_DECKS_BROWSER_RUN_ORIGIN");
     expect(workflow).toContain("HONO_DECKS_BROWSER_RUN_TOKEN");
     expect(workflow).toContain("github.ref != 'refs/heads/main'");
-    expect(workflow).toContain("bun run smoke:browser-run");
+    expect(workflow).toContain("pnpm run smoke:browser-run");
     expect(workflow).toContain("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9");
     expect(workflow).not.toContain("agent-browser");
     expect(workflow).not.toContain("smoke:pdf");
