@@ -180,11 +180,11 @@ importers:
   .:
     dependencies:
       hono:
-        specifier: 4.13.16
-        version: 4.13.16
+        specifier: 4.13.27
+        version: 4.13.27
       hono-decks:
         specifier: 2.2.0
-        version: 2.2.0(hono@4.13.16)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 2.2.0(hono@4.13.27)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       void:
         specifier: 1.5.0
         version: 1.5.0(@types/node@24.19.1)(arktype@2.2.9)(kysely@0.29.8)(valibot@1.5.0(typescript@7.0.2))(vite@8.3.7(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261103.1)(zod@4.6.7)
@@ -1778,8 +1778,8 @@ packages:
       vite:
         optional: true
 
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
   html-void-elements@3.0.0:
@@ -3713,12 +3713,12 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hono-decks@2.2.0(hono@4.13.16)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)):
+  hono-decks@2.2.0(hono@4.13.27)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       '@babel/parser': 8.1.0
       '@mdx-js/mdx': 3.1.1(supports-color@10.2.2)
       esbuild: 0.28.2
-      hono: 4.13.16
+      hono: 4.13.27
       remark-directive: 4.0.0(supports-color@10.2.2)
       remark-gfm: 4.0.1(supports-color@10.2.2)
       remark-mdx: 3.1.1(supports-color@10.2.2)
@@ -3731,7 +3731,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  hono@4.13.16: {}
+  hono@4.13.27: {}
 
   html-void-elements@3.0.0: {}
 
@@ -4801,7 +4801,7 @@ snapshots:
       drizzle-valibot: 0.4.2(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(better-sqlite3@13.0.3)(kysely@0.29.8)(mysql2@3.24.6(@types/node@24.19.1))(pg@8.23.1))(valibot@1.5.0(typescript@7.0.2))
       drizzle-zod: 0.8.3(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(better-sqlite3@13.0.3)(kysely@0.29.8)(mysql2@3.24.6(@types/node@24.19.1))(pg@8.23.1))(zod@4.6.7)
       email-validator: 2.0.4
-      hono: 4.13.16
+      hono: 4.13.27
       ignore: 7.0.14
       jiti: 2.7.0
       jsonc-parser: 3.3.1
