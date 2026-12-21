@@ -9,16 +9,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "hono": "5.0.2",
-    "@hono/node-server": "2.1.11",
-    "honox": "0.1.63"
+    "hono": "5.0.3",
+    "@hono/node-server": "2.1.13",
+    "honox": "0.1.64"
   },
   "devDependencies": {
-    "vite": "8.3.7",
-    "@hono/vite-build": "1.11.1",
+    "vite": "8.4.4",
+    "@hono/vite-build": "1.13.0",
     "@hono/vite-dev-server": "0.26.1",
     "@types/node": "24.0.0",
-    "playwright": "1.64.0",
+    "playwright": "1.66.1",
     "typescript": "5.9.3"
   },
   "packageManager": "pnpm@12.21.0"
