@@ -43,7 +43,7 @@
     "@types/node": "^26.6.11",
     "cf": "1.0.0-rc.8",
     "conventional-changelog-conventionalcommits": "9.3.1",
-    "secretlint": "13.1.0",
+    "secretlint": "14.1.0",
     "semantic-release": "^25.0.9",
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
