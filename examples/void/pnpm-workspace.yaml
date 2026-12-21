@@ -1,0 +1,6 @@
+minimumReleaseAge: 4320
+blockExoticSubdeps: true
+ignoreScripts: true
+overrides:
+  ws: 8.23.0
+  "@esbuild-kit/core-utils>esbuild": 0.25.12

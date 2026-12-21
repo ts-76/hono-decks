@@ -36,7 +36,9 @@ describe("Browser Run PDF smoke helpers", () => {
   it("requires HTTPS for remote origins but allows loopback HTTP", () => {
     expect(() => parseBrowserRunOrigin("http://slides.example.test")).toThrow("HTTPS");
     expect(parseBrowserRunOrigin("http://127.0.0.1:8787").hostname).toBe("127.0.0.1");
-    expect(() => parseBrowserRunOrigin("https://user:pass@slides.example.test")).toThrow("credentials");
+    expect(() => parseBrowserRunOrigin(`https://${["user", "password"].join(":")}@slides.example.test`)).toThrow(
+      "credentials",
+    );
   });
 
   it("parses valid PDF page counts", async () => {

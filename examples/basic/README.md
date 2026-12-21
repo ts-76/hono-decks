@@ -7,9 +7,9 @@ This example is the broad integration reference for `hono-decks`. It mounts the 
 From the repository root:
 
 ```bash
-bun install --frozen-lockfile
-bun run build
-bun run --cwd examples/basic dev
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm --dir examples/basic run dev
 ```
 
 Open these routes after cf starts:
@@ -47,7 +47,7 @@ With the local server running and an empty bucket, request `/decks/sample/assets
 Run both cases with an in-memory binding from the repository root. No Cloudflare account is required.
 
 ```bash
-bun run --cwd examples/basic test test/worker-sample.test.ts -t R2
+pnpm --dir examples/basic run test test/worker-sample.test.ts -t R2
 ```
 
 ## Local smoke checks
@@ -56,13 +56,13 @@ The example includes browser-level checks for the surfaces that unit tests canno
 
 ```bash
 examples/basic/node_modules/.bin/agent-browser install
-bun run --cwd examples/basic smoke:viewport
-bun run --cwd examples/basic smoke:pdf
+pnpm --dir examples/basic run smoke:viewport
+pnpm --dir examples/basic run smoke:pdf
 ```
 
 The viewport check covers desktop and mobile layouts, keyboard and touch navigation, motion steps, assets, and the external embed. The PDF check validates generated page counts and rendered previews. Both require the `agent-browser` Chromium binary; PDF preview validation also needs Poppler or macOS Quick Look.
 
-The local PDF check renders the `/print` surface and does not exercise the production `/export.pdf` route or Cloudflare Browser Run. To test the deployed export path, set `HONO_DECKS_BROWSER_RUN_ORIGIN` and `HONO_DECKS_BROWSER_RUN_TOKEN`, then run `bun run --cwd examples/basic smoke:browser-run`. This requires a deployed or remote-bound Worker.
+The local PDF check renders the `/print` surface and does not exercise the production `/export.pdf` route or Cloudflare Browser Run. To test the deployed export path, set `HONO_DECKS_BROWSER_RUN_ORIGIN` and `HONO_DECKS_BROWSER_RUN_TOKEN`, then run `pnpm --dir examples/basic run smoke:browser-run`. This requires a deployed or remote-bound Worker.
 
 The repository's manual `Browser Run smoke` workflow reads the origin and token from the protected `browser-run-smoke` environment and stores the returned PDFs as artifacts. The basic Worker wires this route to the `BROWSER` binding; the smoke validates the deployed `/export.pdf` behavior rather than identifying the internal binding.
 

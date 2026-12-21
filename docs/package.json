@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run --cwd ../packages/decks build -- --clean=false && vp dev",
-    "build": "bun run --cwd ../packages/decks build && vp build --mode client && vp build",
-    "deploy": "bun run build && wrangler deploy",
+    "dev": "pnpm --dir ../packages/decks run build -- --clean=false && vp dev",
+    "build": "pnpm --dir ../packages/decks run build && vp build --mode client && vp build",
+    "deploy": "pnpm run build && wrangler deploy",
     "preview": "wrangler dev",
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
-    "check": "bun run typecheck && bun run test && bun run build"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
     "hono": "5.0.2",

@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
-    "deploy": "bun run build && wrangler deploy",
-    "deploy:production": "bun run build && wrangler deploy --config wrangler.production.jsonc",
+    "deploy": "pnpm run build && wrangler deploy",
+    "deploy:production": "pnpm run build && wrangler deploy --config wrangler.production.jsonc",
     "preview": "wrangler dev",
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
-    "check": "bun run typecheck && bun run test && bun run build"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
     "hono": "5.0.2",
@@ -27,5 +27,5 @@
     "vite-plus": "1.9.0",
     "wrangler": "4.171.1"
   },
-  "packageManager": "bun@1.3.13"
+  "packageManager": "pnpm@12.21.0"
 }

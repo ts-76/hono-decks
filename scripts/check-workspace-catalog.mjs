@@ -1,3 +1,4 @@
+import { parse } from "yaml";
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -8,10 +9,10 @@ const standaloneManifests = new Set(
 
 const readManifest = (path) => JSON.parse(readFileSync(path, "utf8"));
 const root = readManifest("package.json");
-const catalog = root.catalog ?? {};
+const { catalog, packages } = parse(readFileSync("pnpm-workspace.yaml", "utf8"));
 const manifests = new Set([
   "package.json",
-  ...root.workspaces.flatMap((pattern) => globSync(`${pattern}/package.json`, { exclude: ["**/node_modules/**"] })),
+  ...packages.flatMap((pattern) => globSync(`${pattern}/package.json`, { exclude: ["**/node_modules/**"] })),
 ]);
 
 for (const path of [...manifests].sort((a, b) => a.localeCompare(b))) {

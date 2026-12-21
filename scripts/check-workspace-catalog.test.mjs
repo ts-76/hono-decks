@@ -13,8 +13,12 @@ const catalog = { vite, "vite-plus": "1.9.0" };
 function checkFixture(context, manifests) {
   const cwd = mkdtempSync(join(tmpdir(), "hono-decks-catalog-"));
   context.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(
+    join(cwd, "pnpm-workspace.yaml"),
+    JSON.stringify({ packages: ["packages/*", "examples/minimal"], catalog }),
+  );
   for (const [directory, manifest] of Object.entries({
-    ".": { workspaces: ["packages/*", "examples/minimal"], catalog },
+    ".": {},
     ...manifests,
   })) {
     mkdirSync(join(cwd, directory), { recursive: true });

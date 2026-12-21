@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdtemp, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const adapter = process.env.VOID_HONO_PACKAGE;
-const packageManager = process.env.CONSUMER_PACKAGE_MANAGER ?? "npm";
+const packageManager = process.env.CONSUMER_PACKAGE_MANAGER ?? "pnpm";
 assert.ok(["npm", "pnpm"].includes(packageManager));
 // Omit VOID_HONO_PACKAGE to verify the default public adapter selected by init.
 const root = await mkdtemp(join(tmpdir(), "hono-decks-void-markdown-"));
 const app = join(root, "app");
-await cp(join(repo, "fixtures/void-markdown"), app, { recursive: true });
+await cp(join(repo, "fixtures/void-markdown"), app, {
+  recursive: true,
+  filter: (path) =>
+    !["node_modules", "dist", ".void", ".wrangler", ".cloudflare", ".hono-decks"].includes(basename(path)),
+});
 const run = (command, args, cwd = app) =>
   execFileSync(command, args, {
     cwd,
@@ -26,11 +30,16 @@ const packed = JSON.parse(
 );
 console.log(`Consumer: ${app}`);
 const initialPackage = JSON.parse(await readFile(join(app, "package.json"), "utf8"));
+if (packageManager === "npm") {
+  delete initialPackage.packageManager;
+  await rm(join(app, "pnpm-lock.yaml"));
+  await rm(join(app, "pnpm-workspace.yaml"));
+}
 if (adapter) initialPackage.dependencies.void = "1.2.1";
 for (const name of ["markdown-exit", "yaml", "markdown-it-container", "@shikijs/transformers"])
   delete initialPackage.dependencies[name];
 if (packageManager === "pnpm" && process.env.HONO_MARKDOWN_PACKAGE) {
-  await writeFile(
+  await appendFile(
     join(app, "pnpm-workspace.yaml"),
     `overrides:\n  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
   );
@@ -173,7 +182,7 @@ async function assertBuildGraph(dir) {
 await assertBuildGraph(join(app, "dist"));
 
 const { chromium } = require("playwright");
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: "chromium" });
 const evidence = {
   node: process.version,
   packageManager,
@@ -205,6 +214,22 @@ async function check(mode, port) {
     },
   );
   let log = "";
+  async function waitForWorkerReload() {
+    // The Vite worker reload can outlive the first successful response.
+    // Wait for compilation and worker reload output to settle before opening
+    // a new document for the independent viewer test.
+    let lastLog = log;
+    let quietMs = 0;
+    for (let attempt = 0; attempt < 150 && quietMs < 800; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (log === lastLog) quietMs += 100;
+      else {
+        lastLog = log;
+        quietMs = 0;
+      }
+    }
+    assert.ok(quietMs >= 800, "Vite worker did not settle after restoring the fixture");
+  }
   server.stdout.on("data", (chunk) => {
     log += chunk;
   });
@@ -506,20 +531,7 @@ async function check(mode, port) {
         await writeFile(deferredPath, deferredSource);
         await deferredPage.close();
       }
-      // The Vite worker reload can outlive the first successful response.
-      // Wait for compilation and worker reload output to settle before opening
-      // a new document for the independent viewer test.
-      let lastLog = log;
-      let quietMs = 0;
-      for (let attempt = 0; attempt < 150 && quietMs < 800; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        if (log === lastLog) quietMs += 100;
-        else {
-          lastLog = log;
-          quietMs = 0;
-        }
-      }
-      assert.ok(quietMs >= 800, "Vite worker did not settle after restoring the fixture");
+      await waitForWorkerReload();
       await page.waitForFunction(
         async () => {
           const response = await fetch("/slides/interactive/render");
@@ -810,9 +822,11 @@ async function check(mode, port) {
         await writeFile(legacyPath, legacySource);
         await rm(components, { recursive: true, force: true });
       }
+      await waitForWorkerReload();
     }
     await page.goto(origin + "/slides/interactive/render");
     if (mode === "dev") {
+      await page.locator('[data-hono-md-mounted="true"] [data-md-counter="first"]').waitFor();
       const counterFile = join(app, "decks/interactive/Counter.tsx");
       const counterSource = await readFile(counterFile, "utf8");
       await writeFile(counterFile, counterSource.replace("{label}: {count}", "Updated {label}: {count}"));

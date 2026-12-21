@@ -27,7 +27,7 @@ let serverExited = false;
 
 try {
   await ensureAgentBrowser();
-  await run("bun", ["run", "decks:compile"], { cwd });
+  await run("pnpm", ["run", "decks:compile"], { cwd });
   server = spawn(cfBin, ["dev", "--port", port], {
     cwd,
     stdio: ["ignore", "pipe", "pipe"],

@@ -109,11 +109,11 @@ describe("package build metadata", () => {
     expect(packageJson.bin).toEqual({ "hono-decks": "bin/hono-decks.js" });
     expect(packageJson.files).toEqual(expect.arrayContaining(["bin", "dist", "README.md", "README.ja.md"]));
     expect(packageJson.scripts.build).toBe("node build-browser.mjs && tsdown");
-    expect(packageJson.scripts.prepack).toBe("bun run build");
+    expect(packageJson.scripts.prepack).toBe("pnpm run build");
     // Typecheck and unit tests run against src; only the dist suite builds first.
-    expect(packageJson.scripts.typecheck).not.toContain("bun run build");
-    expect(packageJson.scripts.test).not.toContain("bun run build");
-    expect(packageJson.scripts["test:dist"]).toContain("bun run build");
+    expect(packageJson.scripts.typecheck).not.toContain("pnpm run build");
+    expect(packageJson.scripts.test).not.toContain("pnpm run build");
+    expect(packageJson.scripts["test:dist"]).toContain("pnpm run build");
     const shim = await readFile(join(packageRoot, "bin", "hono-decks.js"), "utf8");
     expect(shim.startsWith("#!/usr/bin/env node\n")).toBe(true);
     expect(shim).toContain('import("../dist/bin.js")');
@@ -229,8 +229,8 @@ describe("package build metadata", () => {
   it("checks local browser and PDF coverage separately from deployed Browser Run", async () => {
     const ci = await readFile(join(repositoryRoot, ".github/workflows/ci.yml"), "utf8");
     expect(ci).toContain("node scripts/verify-vite-init.mjs");
-    expect(ci).toContain("bun run smoke:viewport");
-    expect(ci).toContain("bun run smoke:pdf");
+    expect(ci).toContain("pnpm run smoke:viewport");
+    expect(ci).toContain("pnpm run smoke:pdf");
     expect(ci).not.toContain("HONO_DECKS_BROWSER_RUN_TOKEN");
     const [readme, japaneseReadme] = await Promise.all([
       readFile(join(repositoryRoot, "README.md"), "utf8"),
@@ -242,8 +242,8 @@ describe("package build metadata", () => {
         readme,
         [
           "PR CI runs the following local browser and PDF checks",
-          "bun run smoke:viewport",
-          "bun run smoke:pdf",
+          "pnpm run smoke:viewport",
+          "pnpm run smoke:pdf",
           "You can also run them locally",
           "does not call `/export.pdf` or Cloudflare Browser Run",
           "smoke:browser-run",
@@ -254,8 +254,8 @@ describe("package build metadata", () => {
         japaneseReadme,
         [
           "PR の CI では次のブラウザーと PDF の検証を実行します",
-          "bun run smoke:viewport",
-          "bun run smoke:pdf",
+          "pnpm run smoke:viewport",
+          "pnpm run smoke:pdf",
           "手元でも同じコマンドを使えます",
           "`/export.pdf`やCloudflare Browser Runは呼びません",
           "smoke:browser-run",
@@ -271,7 +271,7 @@ describe("package build metadata", () => {
         expect(releaseFlow, marker).toContain(marker);
       }
 
-      expect(releaseFlow.indexOf("bun run smoke:viewport")).toBeLessThan(releaseFlow.indexOf("bun run smoke:pdf"));
+      expect(releaseFlow.indexOf("pnpm run smoke:viewport")).toBeLessThan(releaseFlow.indexOf("pnpm run smoke:pdf"));
     }
   });
 

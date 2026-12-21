@@ -8,6 +8,8 @@ const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageRoot = join(repoRoot, "packages", "decks");
 const honoVersion = process.env.HONO_DECKS_SMOKE_HONO_VERSION ?? "^4.13.16";
 const viteVersion = process.env.HONO_DECKS_SMOKE_VITE_VERSION ?? "^8.0.0";
+const manager = process.env.CONSUMER_PACKAGE_MANAGER ?? "pnpm";
+if (!["npm", "pnpm"].includes(manager)) throw new Error("Expected npm or pnpm");
 const temporaryRoot = mkdtempSync(join(tmpdir(), "hono-decks-package-"));
 const consumerRoot = join(temporaryRoot, "consumer");
 
@@ -45,22 +47,31 @@ try {
   }
 
   mkdirSync(consumerRoot);
-  writeFileSync(
-    join(consumerRoot, "package.json"),
-    `${JSON.stringify({ name: "hono-decks-smoke-consumer", private: true, type: "module", scripts: { build: "node build.mjs" } }, null, 2)}\n`,
-  );
+  const consumer = {
+    name: "hono-decks-smoke-consumer",
+    private: true,
+    type: "module",
+    scripts: { build: "node build.mjs" },
+  };
+  if (manager === "pnpm")
+    consumer.packageManager = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")).packageManager;
+  writeFileSync(join(consumerRoot, "package.json"), JSON.stringify(consumer, null, 2) + "\n");
 
+  if (manager === "pnpm") {
+    writeFileSync(
+      join(consumerRoot, "pnpm-workspace.yaml"),
+      readFileSync(join(repoRoot, "fixtures/hono-vite/pnpm-workspace.yaml")),
+    );
+  }
   const tarballPath = join(temporaryRoot, packResult.filename);
   run(
-    "npm",
+    manager,
     [
-      "install",
+      ...(manager === "npm" ? ["install", "--no-audit", "--no-fund", "--package-lock=false"] : ["add"]),
       "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-      "--package-lock=false",
       tarballPath,
       `hono@${honoVersion}`,
+      "esbuild@0.28.2",
       "@types/node@^26.1.1",
       "typescript@^7.0.2",
       `vite@${viteVersion}`,
@@ -116,9 +127,9 @@ await build({ entryPoints: ["app.ts"], bundle: true, platform: "neutral", format
   const prepared = JSON.parse(readFileSync(join(consumerRoot, "package.json"), "utf8"));
   if (prepared.imports["#decks"] !== "./.hono-decks/decks.ts") throw new Error("Missing managed import");
   if (existsSync(join(consumerRoot, "src/generated"))) throw new Error("Unexpected generated source directory");
-  run("npm", ["run", "build"], { cwd: consumerRoot });
+  run(manager, ["run", "build"], { cwd: consumerRoot });
   rmSync(join(consumerRoot, ".hono-decks"), { recursive: true, force: true });
-  run("npm", ["run", "build"], { cwd: consumerRoot });
+  run(manager, ["run", "build"], { cwd: consumerRoot });
   writeFileSync(
     join(consumerRoot, "verify.mjs"),
     `
