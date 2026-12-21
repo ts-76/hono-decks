@@ -1,12 +1,12 @@
 {
   "name": "npm",
-  "version": "11.21.1",
+  "version": "11.21.3",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "npm",
-      "version": "11.21.1",
+      "version": "11.21.3",
       "bundleDependencies": [
         "@isaacs/string-locale-compare",
         "@npmcli/arborist",
@@ -77,13 +77,13 @@
       "license": "Artistic-2.0",
       "dependencies": {
         "@isaacs/string-locale-compare": "^1.1.0",
-        "@npmcli/arborist": "^9.9.3",
-        "@npmcli/config": "^10.14.0",
+        "@npmcli/arborist": "^9.9.4",
+        "@npmcli/config": "^10.14.1",
         "@npmcli/fs": "^5.0.0",
         "@npmcli/map-workspaces": "^5.0.3",
         "@npmcli/metavuln-calculator": "^9.0.3",
         "@npmcli/package-json": "^7.0.5",
-        "@npmcli/promise-spawn": "^9.0.1",
+        "@npmcli/promise-spawn": "^9.0.2",
         "@npmcli/redact": "^4.0.0",
         "@npmcli/run-script": "^10.0.4",
         "@sigstore/tuf": "^4.0.2",
@@ -102,11 +102,11 @@
         "is-cidr": "^6.0.4",
         "json-parse-even-better-errors": "^5.0.0",
         "libnpmaccess": "^10.0.3",
-        "libnpmdiff": "^8.1.14",
-        "libnpmexec": "^10.3.4",
-        "libnpmfund": "^7.0.28",
+        "libnpmdiff": "^8.1.15",
+        "libnpmexec": "^10.3.6",
+        "libnpmfund": "^7.0.29",
         "libnpmorg": "^8.0.1",
-        "libnpmpack": "^9.1.15",
+        "libnpmpack": "^9.1.16",
         "libnpmpublish": "^11.2.1",
         "libnpmsearch": "^9.0.1",
         "libnpmteam": "^8.0.2",
@@ -126,12 +126,12 @@
         "npm-registry-fetch": "^19.1.1",
         "npm-user-validate": "^4.0.0",
         "p-map": "^7.0.4",
-        "pacote": "^21.5.1",
+        "pacote": "^21.5.2",
         "parse-conflict-json": "^5.0.1",
         "proc-log": "^6.1.0",
         "qrcode-terminal": "^0.12.0",
         "read": "^5.0.1",
-        "semver": "^7.8.5",
+        "semver": "^7.8.6",
         "spdx-expression-parse": "^4.0.0",
         "ssri": "^13.0.1",
         "supports-color": "^10.2.2",
@@ -192,9 +192,9 @@
       }
     },
     "node_modules/@npmcli/arborist": {
-      "version": "9.9.3",
-      "resolved": "https://registry.npmjs.org/@npmcli/arborist/-/arborist-9.9.3.tgz",
-      "integrity": "sha512-OxRSMNRPzL2/x2zsVrzdMZItfNj3cVXZIYgGNlUaBRUyH16YKdwN1r9z+I13keR1mjVNKelMfi2a7A/0JJ4NCw==",
+      "version": "9.9.4",
+      "resolved": "https://registry.npmjs.org/@npmcli/arborist/-/arborist-9.9.4.tgz",
+      "integrity": "sha512-tEIsWWsjOQ9To1SRDgY5DzPW71argHTiVsvxuFH8QG5aJoD8TbpYql2uoUpr1B3v12lKL6iULxUKrRCNQvXKQQ==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
@@ -241,9 +241,9 @@
       }
     },
     "node_modules/@npmcli/config": {
-      "version": "10.14.0",
-      "resolved": "https://registry.npmjs.org/@npmcli/config/-/config-10.14.0.tgz",
-      "integrity": "sha512-OTl2GIQYzKqtQgkSvB4m1DkvgEZOa4xbNsD4FRQmUUbi6nUzom7ps2ag8U8BZSatz31Cz8rugLF6Ynd4jg653Q==",
+      "version": "10.14.1",
+      "resolved": "https://registry.npmjs.org/@npmcli/config/-/config-10.14.1.tgz",
+      "integrity": "sha512-mYGWg0D3cWoFL+LHjOwXq4K8tgk+jO1G5+7y6Mq8MGIwtdh5VNzalRNLTgzjGnuMQ+GWwk1JGa5LV5RkjSRDLw==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
@@ -383,9 +383,9 @@
       }
     },
     "node_modules/@npmcli/promise-spawn": {
-      "version": "9.0.1",
-      "resolved": "https://registry.npmjs.org/@npmcli/promise-spawn/-/promise-spawn-9.0.1.tgz",
-      "integrity": "sha512-OLUaoqBuyxeTqUvjA3FZFiXUfYC1alp3Sa99gW3EUDz3tZ3CbXDdcZ7qWKBzicrJleIgucoWamWH1saAmH/l2Q==",
+      "version": "9.0.2",
+      "resolved": "https://registry.npmjs.org/@npmcli/promise-spawn/-/promise-spawn-9.0.2.tgz",
+      "integrity": "sha512-h7b1j0egrruBm/32eVA6/zMw5VJxxaB3vT+uVGGQ4SAAMrQVFHNuzL4+EAXn66j+huj0jApINc1fW3fC+kVoeA==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
@@ -1044,13 +1044,13 @@
       }
     },
     "node_modules/libnpmdiff": {
-      "version": "8.1.14",
-      "resolved": "https://registry.npmjs.org/libnpmdiff/-/libnpmdiff-8.1.14.tgz",
-      "integrity": "sha512-00VR6qtcWBTbagP34F7y8ImsD8IFSsTjClq6C8TatP/HelwF1A0sq5PH6VOkPh2Y84mKHqqa3vZEs1RDmNjuLg==",
+      "version": "8.1.15",
+      "resolved": "https://registry.npmjs.org/libnpmdiff/-/libnpmdiff-8.1.15.tgz",
+      "integrity": "sha512-zQVsS5ijfnWad0CM1Btts8auGPXsNz7sziL8Q/Lv5HcGA+w4reGJlELVsdGP7G4FEptHEjSGQo0cZncche6txw==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
-        "@npmcli/arborist": "^9.9.3",
+        "@npmcli/arborist": "^9.9.4",
         "@npmcli/installed-package-contents": "^4.0.0",
         "binary-extensions": "^3.0.0",
         "diff": "^8.0.2",
@@ -1064,14 +1064,14 @@
       }
     },
     "node_modules/libnpmexec": {
-      "version": "10.3.4",
-      "resolved": "https://registry.npmjs.org/libnpmexec/-/libnpmexec-10.3.4.tgz",
-      "integrity": "sha512-31h5NE3tkkqQqdJ9WRjRFOgEWxfNveuNDvR5rUJXV7yY+7l7IEwuniKjlPlBXojpCzqka59D8hdqM2FY2xIG2w==",
+      "version": "10.3.6",
+      "resolved": "https://registry.npmjs.org/libnpmexec/-/libnpmexec-10.3.6.tgz",
+      "integrity": "sha512-wmCEEf22wjHs+VCAsAkotklgX5K1mwlewamkpOP8xaX2VvUqDlPPWl+rsb1NvE78+faruxSnMqsydc5INgiSfw==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
         "@gar/promise-retry": "^1.0.0",
-        "@npmcli/arborist": "^9.9.3",
+        "@npmcli/arborist": "^9.9.4",
         "@npmcli/package-json": "^7.0.0",
         "@npmcli/run-script": "^10.0.0",
         "ci-info": "^4.0.0",
@@ -1088,13 +1088,13 @@
       }
     },
     "node_modules/libnpmfund": {
-      "version": "7.0.28",
-      "resolved": "https://registry.npmjs.org/libnpmfund/-/libnpmfund-7.0.28.tgz",
-      "integrity": "sha512-QVC0AElfkQjN/ZTEmWotFbd888En4CRa71OUt1DzIXJJkiW57W43WDjoVamqCDU56H2ZX5tbnonY5A5ctEUBCQ==",
+      "version": "7.0.29",
+      "resolved": "https://registry.npmjs.org/libnpmfund/-/libnpmfund-7.0.29.tgz",
+      "integrity": "sha512-k5D1He2dQV25PINeQstDrPoisTAP1zUrme9WOiX0Vk2AbfMexDS1TOrKpjg1GqP7lW/IY7gmNQzWQedr53CdhQ==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
-        "@npmcli/arborist": "^9.9.3"
+        "@npmcli/arborist": "^9.9.4"
       },
       "engines": {
         "node": "^20.17.0 || >=22.9.0"
@@ -1115,13 +1115,13 @@
       }
     },
     "node_modules/libnpmpack": {
-      "version": "9.1.15",
-      "resolved": "https://registry.npmjs.org/libnpmpack/-/libnpmpack-9.1.15.tgz",
-      "integrity": "sha512-rBRL9btRgTb0eC8TxgtAWaRaA8TaIDKJNzPYNFPeqZdn6/mUJ4svYoGLPuXXIfHi/dDmUO/6y6ASVS+rVkmofA==",
+      "version": "9.1.16",
+      "resolved": "https://registry.npmjs.org/libnpmpack/-/libnpmpack-9.1.16.tgz",
+      "integrity": "sha512-adTj/bSkS+jirPA5fP1zjj7MZMoISLrmABwyoOc0y7HNFg3Ew+VXf6lkZ5ptn4FqMfLj30Ay7lqggKVAJ3Idiw==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
-        "@npmcli/arborist": "^9.9.3",
+        "@npmcli/arborist": "^9.9.4",
         "@npmcli/run-script": "^10.0.0",
         "npm-package-arg": "^13.0.0",
         "pacote": "^21.0.2"
@@ -1603,9 +1603,9 @@
       }
     },
     "node_modules/pacote": {
-      "version": "21.5.1",
-      "resolved": "https://registry.npmjs.org/pacote/-/pacote-21.5.1.tgz",
-      "integrity": "sha512-KvcJ9iy3crysCsgqc4+PknH/w6jkrp8JN36mpZBPwNaDRwTfMZD37YzRazNstiZUOhuF5pno9f78n9mEJBavwg==",
+      "version": "21.5.2",
+      "resolved": "https://registry.npmjs.org/pacote/-/pacote-21.5.2.tgz",
+      "integrity": "sha512-rifBXawDMv3nLvABWr1kTpSk0UjeglTT4Vt9t8nU9xSnfdZcCTy+FOjO6TgXWAS77lIfbZlRkl2eKQcdY0++jA==",
       "inBundle": true,
       "license": "ISC",
       "dependencies": {
@@ -1787,9 +1787,9 @@
       "optional": true
     },
     "node_modules/semver": {
-      "version": "7.8.5",
-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
-      "integrity": "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
+      "version": "7.8.6",
+      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
       "inBundle": true,
       "license": "ISC",
       "bin": {

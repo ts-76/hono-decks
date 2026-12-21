@@ -1,6 +1,6 @@
 # Private npm publisher dependency exception
 
-The publisher reconstructs the official npm 11.21.1 CLI from integrity-pinned archives. Its private lock selects `glob` 14.0.7, `minimatch` 11.0.10 and `tar` 8.1.3 outside the ranges specified by npm and several of its dependencies. These pins support the restricted release commands. The lock also pins `path-scurry` 3.0.0 and `@isaacs/nonrecursive-glob-match` 1.1.0.
+The publisher reconstructs the official npm 11.21.3 CLI from integrity-pinned archives. Its private lock selects `glob` 14.0.7, `minimatch` 11.0.10 and `tar` 8.1.3 outside the ranges specified by npm and several of its dependencies. These pins support the restricted release commands. The lock also pins `path-scurry` 3.0.0 and `@isaacs/nonrecursive-glob-match` 1.1.0.
 
 `glob` 14.0.7 addresses GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c. Its default bundles still embed `minimatch` 11.0.5. After verifying the archive integrity, reconstruction switches both CommonJS and ESM to glob's published raw entrypoints and removes the bundles and their sourcemaps. The raw entrypoints load the pinned `minimatch` 11.0.10.
 
