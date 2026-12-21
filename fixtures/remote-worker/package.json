@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "hono": "4.13.16"
+    "hono": "5.0.3"
   },
   "packageManager": "pnpm@12.21.0"
 }
