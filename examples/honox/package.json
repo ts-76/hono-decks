@@ -13,19 +13,19 @@
     "check": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "hono": "5.0.2",
+    "hono": "5.0.3",
     "hono-decks": "^2.3.0",
-    "honox": "0.1.63"
+    "honox": "0.1.64"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@hono/vite-build": "^1.11.1",
     "@hono/vite-dev-server": "^0.26.1",
     "@types/node": "^26.6.11",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0",
-    "wrangler": "4.171.1"
+    "vite-plus": "1.11.1",
+    "wrangler": "4.176.0"
   },
   "packageManager": "pnpm@12.21.0"
 }

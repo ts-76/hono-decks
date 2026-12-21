@@ -21,19 +21,19 @@
     "format:check": "vp fmt --config .oxfmtrc.json --check"
   },
   "dependencies": {
-    "hono": "5.0.2",
+    "hono": "5.0.3",
     "hono-decks": "^2.3.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@types/node": "^26.6.11",
-    "cf": "1.0.0-rc.8",
+    "cf": "1.2.0",
     "secretlint": "13.1.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0",
-    "wrangler": "4.171.1"
+    "vite-plus": "1.11.1",
+    "wrangler": "4.176.0"
   },
   "packageManager": "pnpm@12.21.0",
   "hono-decks": {

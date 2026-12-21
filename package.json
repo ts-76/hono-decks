@@ -34,22 +34,22 @@
     "format:check": "vp fmt --check"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/npm": "^13.2.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@types/node": "^26.6.11",
-    "cf": "1.0.0-rc.8",
+    "cf": "1.2.0",
     "conventional-changelog-conventionalcommits": "9.3.1",
     "secretlint": "13.1.0",
     "semantic-release": "^25.0.9",
     "tsdown": "^0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "wrangler": "4.171.1",
+    "wrangler": "4.176.0",
     "yaml": "2.9.1"
   },
   "packageManager": "pnpm@12.21.0"
