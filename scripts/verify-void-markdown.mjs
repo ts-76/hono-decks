@@ -41,7 +41,7 @@ for (const name of ["markdown-exit", "yaml", "markdown-it-container", "@shikijs/
 if (packageManager === "pnpm" && process.env.HONO_MARKDOWN_PACKAGE) {
   await appendFile(
     join(app, "pnpm-workspace.yaml"),
-    `overrides:\n  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
+    `  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
   );
 }
 await writeFile(join(app, "package.json"), JSON.stringify(initialPackage, null, 2) + "\n");
