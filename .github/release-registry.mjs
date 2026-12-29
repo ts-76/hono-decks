@@ -1,3 +1,4 @@
+import { channelVersion } from "../scripts/release/channel.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -17,9 +18,18 @@ for (const [name, version] of targets) {
   const metadata = await (await download(registry + "/" + encodeURIComponent(name))).json();
   const tag = process.env.RELEASE_DIST_TAG || "latest";
   const published = metadata["dist-tags"][tag];
-  const expected = process.env.RELEASE_VERSION || version;
+  const expected =
+    process.env.RELEASE_VERSION ||
+    channelVersion(
+      execFileSync("git", ["tag", "--merged", "HEAD", "--sort=-version:refname", "--list", "v*"], { encoding: "utf8" })
+        .trim()
+        .split("\n"),
+      tag,
+    );
   const record = metadata.versions[expected];
-  console.log(JSON.stringify({ name, commit, version, tag, published, expected, exists: Boolean(record) }));
+  console.log(
+    JSON.stringify({ name, commit, bootstrapVersion: version, tag, published, expected, exists: Boolean(record) }),
+  );
   if (!verify) continue;
   assert.equal(published, expected, name + " dist-tag mismatch");
   assert.equal(record?.name, name);
