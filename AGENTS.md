@@ -100,15 +100,15 @@ bd close <id>         # Complete work
 Requires pnpm 12.21.0 and Node.js 24.22.1 (the CI baseline) (the Vite+ managed Node from `vp env` works).
 
 ```bash
-pnpm install                                 # one install; the CLI bin works before the first build
-pnpm --dir packages/decks run test           # unit tests against src (no build needed)
-pnpm --dir packages/decks run typecheck      # tsc against src
-pnpm --dir examples/basic run test           # an example (compiles its decks first)
-pnpm run check                               # full gate: build, generate, lint+fmt, typecheck, tests, dist tests, builds
-pnpm run format                              # apply formatting (enforced by `vp check`)
+vp install                                 # one install; the CLI bin works before the first build
+vp -C packages/decks run test           # unit tests against src (no build needed)
+vp -C packages/decks run typecheck      # tsc against src
+vp -C examples/basic run test           # an example (compiles its decks first)
+vp run verify                               # full gate: build, generate, lint+fmt, typecheck, tests, dist tests, builds
+vp fmt                              # apply formatting (enforced by `vp check`)
 ```
 
-`pnpm run check` builds the package once, compiles the CLI examples (`pnpm run generate`), then runs every workspace's typecheck and tests in parallel. `*.dist.test.ts` files inspect the published build and run only through `pnpm --dir packages/decks run test:dist`.
+`vp run verify` builds the package once, compiles the CLI examples (`vp run generate`), then runs every workspace's typecheck and tests in parallel. `*.dist.test.ts` files inspect the published build and run only through `vp -C packages/decks run test:dist`.
 
 ## Architecture Overview
 
