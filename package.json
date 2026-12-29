@@ -31,7 +31,8 @@
     "deploy:docs": "pnpm --dir docs run deploy",
     "lint:secrets": "secretlint \"**/*\"",
     "secretlint": "pnpm run lint:secrets",
-    "format:check": "vp fmt --check"
+    "format:check": "vp fmt --check",
+    "verify": "vp run check"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261202.1",

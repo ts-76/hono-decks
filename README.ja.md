@@ -337,14 +337,14 @@ advanced entry は独自 source や独自 pipeline を作る場合に限定し�
 - `examples/ogp`: Satori による browserless な build-time OGP 生成
 - [examples/void](examples/void) は npm 公開版の hono-decks 2.2.0 と Hono 4 を使います。PR の CI では公開予定のパッケージと Hono 5 の組み合わせも検証します。
 
-初回はリポジトリのルートで `pnpm install --frozen-lockfile`、`pnpm run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `pnpm run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
+初回はリポジトリのルートで `vp install --frozen-lockfile`、`vp run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `vp run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
 
 ## 開発への参加
 
 ```bash
-pnpm install
+vp install
 pnpm --dir packages/decks run test   # src に対する単体テスト(ビルド不要)
-pnpm run check                       # 全体の検証(build、generate、lint＋format、typecheck、test)
+vp run verify                       # 全体の検証(build、generate、lint＋format、typecheck、test)
 ```
 
 各ワークスペースの typecheck と test は並列で実行します。公開ビルドを検査する `*.dist.test.ts` は `pnpm --dir packages/decks run test:dist` で実行します。
@@ -357,17 +357,17 @@ copy 可能な Worker example は JSONC の Wrangler config、current compatibil
 
 ## Maintainer release flow
 
-`main`に入ったConventional Commitsをもとに、GitHub Actionsが`hono-decks`をnpmへ公開します。semantic-releaseは最新のリリースタグと、それ以降のコミットから次のバージョンを決めます。`feat`はマイナー、`fix`と`perf`はパッチ、破壊的変更はメジャーリリースになります。`fix(ci)`はリリースの対象外です。PRでは`pnpm run check`を実行し、`main`のRelease workflowでは同じ確認と`pnpm run smoke:package:compat`を通した後に公開します。
+`main`に入ったConventional Commitsをもとに、GitHub Actionsが`hono-decks`をnpmへ公開します。semantic-releaseは最新のリリースタグと、それ以降のコミットから次のバージョンを決めます。`feat`はマイナー、`fix`と`perf`はパッチ、破壊的変更はメジャーリリースになります。`fix(ci)`はリリースの対象外です。PRでは`vp run verify`を実行し、`main`のRelease workflowでは同じ確認と`vp run smoke:package:compat`を通した後に公開します。
 
 破壊的変更を公開するときは、最終コミットのメッセージに`feat!:`（scope付きは`feat(scope)!:`）または`BREAKING CHANGE:` footerを残してください。squash mergeではPR本文だけでなく、最終的なコミットメッセージにこの指定があることを確認します。
 
-リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`pnpm run smoke:package:compat`で検証します。
+リポジトリ内の`packages/decks/package.json`には、過去の公開バージョンが残る場合があります。semantic-releaseは公開用の作業環境でこの値を更新します。`scripts/verify-release-baseline.mjs`は、ソースに記載されたバージョンと同じタグが履歴にあることを確認します。タグがない場合、Release workflowは検証だけを行い、公開をスキップします。現在の公開版は[npm](https://www.npmjs.com/package/hono-decks)または[GitHub Releases](https://github.com/ts-76/hono-decks/releases)で確認してください。Release workflowでは、Hono 4 と Vite 6・7・8 の組み合わせ、および Hono 5.0.2 と Vite 8 の組み合わせを`vp run smoke:package:compat`で検証します。
 
 PR の CI では次のブラウザーと PDF の検証を実行します。手元でも同じコマンドを使えます。両コマンドには`agent-browser`のChromium binaryが必要で、PDF previewの検証にはPopplerまたはmacOS Quick Lookも必要です。準備方法は[basic exampleのlocal smoke checks](examples/basic/README.md#local-smoke-checks)を参照してください。
 
 ```bash
-pnpm run smoke:viewport
-pnpm run smoke:pdf
+vp run smoke:viewport
+vp run smoke:pdf
 ```
 
 ローカルの`smoke:pdf`は開発者環境のbrowserで`/print` surfaceをPDF化するチェックであり、`/export.pdf`やCloudflare Browser Runは呼びません。本番のexport routeは`BROWSER` bindingを使います。deploy済みまたはremote bindingのWorker経路を検証する場合は、originとexport tokenを設定してcredentialed smokeを実行してください。
@@ -375,7 +375,7 @@ pnpm run smoke:pdf
 ```bash
 export HONO_DECKS_BROWSER_RUN_ORIGIN=https://your-worker.example.com
 export HONO_DECKS_BROWSER_RUN_TOKEN=your-export-token
-pnpm run smoke:browser-run
+vp run smoke:browser-run
 ```
 
 このcredentialed checkにはdeploy済みまたはremote bindingのWorkerが必要なため、その環境を設定するまではgeneric CIやrelease validationには含めません。
@@ -385,9 +385,9 @@ credentialed validationを繰り返し実行する場合は、protectedな`brows
 次のコマンドブロックはmerge後にGitHub Actionsが実行する確認とrelease commandを示したものです。`pnpm run release`はmerge前のbrowser/PDF手動gateには含めません。
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm run check
-pnpm run smoke:package:compat
+vp install --frozen-lockfile
+vp run verify
+vp run smoke:package:compat
 pnpm run release
 ```
 
