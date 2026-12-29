@@ -20,3 +20,12 @@ Versions are examples. semantic-release uses the last reachable release and Conv
 2. For stable, merging a release-worthy PR starts the workflow. For previews, confirm the workflow is present on the default branch, select the Release workflow and explicitly choose the next branch after approval. A push to next alone never publishes.
 3. The isolated publisher checks branch, tag and version together, and verifies tested archive contents. Stable accepts plain versions. Next accepts only versions ending in `-next.N` with a positive integer. Keep provenance and archive checks enabled on both channels.
 4. Verify the published Git tag, GitHub release, archived tarball and npm dist-tags. Confirm that publishing a preview left latest unchanged. To leave the preview, install `hono-decks@latest` and remove any preview-only APIs.
+
+## Verifying a published version
+
+Fetch tags and full history before running `vp run release:plan` or `vp run release:verify`.
+Both use the highest stable version tag reachable from HEAD for `latest`.
+On the preview branch, use `RELEASE_DIST_TAG=next vp run release:verify` for reachable
+`vX.Y.Z-next.N` tags. Missing tags fail closed. To check a specific version against
+a channel, set `RELEASE_VERSION` explicitly. The checked-in manifest version is
+only the bootstrap baseline for semantic-release. Do not move tags to match it.
