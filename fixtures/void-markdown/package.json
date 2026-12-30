@@ -15,7 +15,7 @@
     "markdown-it-container": "4.0.0",
     "shiki": "4.8.2",
     "vite": "8.4.6",
-    "void": "1.1.11",
+    "void": "1.21.1",
     "yaml": "2.9.1"
   },
   "devDependencies": {
