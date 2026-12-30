@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const adapter = process.env.VOID_HONO_PACKAGE;
+const modern = !adapter && process.env.VOID_LEGACY !== "true";
 const packageManager = process.env.CONSUMER_PACKAGE_MANAGER ?? "pnpm";
 assert.ok(["npm", "pnpm"].includes(packageManager));
 // Omit VOID_HONO_PACKAGE to verify the default public adapter selected by init.
@@ -35,6 +36,9 @@ if (packageManager === "npm") {
   await rm(join(app, "pnpm-lock.yaml"));
   await rm(join(app, "pnpm-workspace.yaml"));
 }
+if (modern) {
+  Object.assign(initialPackage.dependencies, { void: "1.21.1", hono: "4.13.28", vite: "8.4.6" });
+}
 if (adapter) initialPackage.dependencies.void = "1.2.1";
 for (const name of ["markdown-exit", "yaml", "markdown-it-container", "@shikijs/transformers"])
   delete initialPackage.dependencies[name];
@@ -44,6 +48,11 @@ if (packageManager === "pnpm" && process.env.HONO_MARKDOWN_PACKAGE) {
     `  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
   );
 }
+if (modern && packageManager === "pnpm")
+  await appendFile(
+    join(app, "pnpm-workspace.yaml"),
+    "\nminimumReleaseAgeExclude:\n  - 'void-plugin-hono-jsx@0.14.0'\n",
+  );
 await writeFile(join(app, "package.json"), JSON.stringify(initialPackage, null, 2) + "\n");
 try {
   run(
@@ -76,17 +85,26 @@ console.log(
     "--framework",
     "void",
     "--install",
-    ...(adapter ? ["--adapter", resolve(adapter)] : []),
+    ...(adapter
+      ? ["--adapter", resolve(adapter)]
+      : modern && process.env.VOID_LATEST === "true"
+        ? ["--adapter", "void-plugin-hono-jsx@latest"]
+        : []),
   ]),
 );
 const installedPackage = JSON.parse(await readFile(join(app, "package.json"), "utf8"));
 assert.ok(installedPackage.dependencies["void-plugin-hono-jsx"]);
-if (!adapter) {
+if (modern) {
+  assert.ok(installedPackage.dependencies["@ts-76/hono-markdown"]);
+  assert.ok(require.resolve("@ts-76/hono-markdown/compiler"));
+  assert.ok(require.resolve("void-plugin-hono-jsx/markdown"));
+  assert.throws(() => require.resolve("void-plugin-hono-jsx/markdown/compiler"));
+} else if (!adapter) {
   assert.equal(installedPackage.dependencies["void-plugin-hono-jsx"], "^0.6.0");
   const installed = JSON.parse(await readFile(join(app, "node_modules/void-plugin-hono-jsx/package.json"), "utf8"));
   assert.match(installed.version, /^0\.6\./);
 }
-if (packageManager === "pnpm") {
+if (!modern && packageManager === "pnpm") {
   // The app declares only the host adapter; its isolated dependency is private.
   assert.equal(installedPackage.dependencies["@ts-76/hono-markdown"], undefined);
   assert.throws(() => require.resolve("@ts-76/hono-markdown"));
@@ -98,7 +116,7 @@ if (adapter) {
   const commonRequire = createRequire(adapterRequire.resolve("@ts-76/hono-markdown/compiler"));
   assert.ok(commonRequire.resolve("markdown-exit"));
   assert.ok(commonRequire.resolve("markdown-it-container"));
-} else assert.ok(require.resolve("markdown-exit"));
+} else if (!modern) assert.ok(require.resolve("markdown-exit"));
 const settingsPath = join(app, "deck-settings.ts");
 await writeFile(settingsPath, 'export const mountPath = "/slides";\n');
 const configPath = join(app, "hono-decks.config.ts");
@@ -356,7 +374,10 @@ async function check(mode, port) {
         await page.locator('script[src$="@vite/client"]').first().getAttribute("src"),
         "/dev-assets/@vite/client",
       );
-      assert.equal((await fetch(origin + "/dev-assets/@vite/client")).status, 200);
+      // Void routes module requests by fetch destination. Verify the script response.
+      const viteClient = await fetch(origin + "/dev-assets/@vite/client", { headers: { "Sec-Fetch-Dest": "script" } });
+      assert.equal(viteClient.status, 200);
+      assert.match(viteClient.headers.get("content-type") ?? "", /javascript/);
       await writeFile(sourcePath, source.replace("Markdown でスライドを書く", "更新した Markdown スライド"));
       await page.waitForFunction(() => document.body.textContent?.includes("更新した Markdown スライド"), null, {
         timeout: 20000,
