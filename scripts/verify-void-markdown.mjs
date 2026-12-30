@@ -648,7 +648,7 @@ async function check(mode, port) {
       );
       await writeFile(
         join(components, "client/index.tsx"),
-        '/** @jsxImportSource hono/jsx/dom */ import { useState, useEffect } from "hono/jsx/dom"; export function Counter(p) { const [n, setN] = useState(0); useEffect(() => () => { window.removedLabels = (window.removedLabels || []).concat(p.label); }, []); return <button onClick={() => setN(n + 1)}>{p.label}: {n}</button>; }',
+        '/** @jsxImportSource hono/jsx/dom */ import { useState, useEffect } from "hono/jsx/dom"; export function Counter(p) { const [n, setN] = useState(0); useEffect(() => () => { window.removedLabels = (window.removedLabels || []).concat(p.label); }, []); return <button data-client-counter={p.label} onClick={() => setN(n + 1)}>{p.label}: {n}</button>; }',
       );
       const legacyWith = (items) => legacySource + "\n" + items.join("\n\n") + "\n";
       const first = '<Counter label="First" />';
@@ -661,7 +661,8 @@ async function check(mode, port) {
           { timeout: 20000 },
         );
         await page.goto(origin + "/slides/legacy/render");
-        await page.getByText("First: 0", { exact: true }).click();
+        // The SSR button has identical text but no click handler until the client renders.
+        await page.locator('[data-client-counter="First"]').click();
         await page.getByText("First: 1", { exact: true }).waitFor();
         await page.evaluate(() => {
           window.__liveUpdateTestMarker = 42;
@@ -671,7 +672,7 @@ async function check(mode, port) {
         assert.equal(await page.evaluate(() => window.__liveUpdateTestMarker), 42);
         await writeFile(legacyPath, legacyWith([first.replace("First", "Renamed"), second]));
         await page.getByText("Second: 0", { exact: true }).waitFor({ timeout: 20000 });
-        await page.getByText("Second: 0", { exact: true }).click();
+        await page.locator('[data-client-counter="Second"]').click();
         await page.getByText("Second: 1", { exact: true }).waitFor();
         await writeFile(legacyPath, legacyWith([second]));
         await page.getByText("Renamed: 1", { exact: true }).waitFor({ state: "detached", timeout: 20000 });
@@ -818,9 +819,9 @@ async function check(mode, port) {
 
           // Option A: editing client code reloads both presentation documents,
           // retaining slide and step while resetting their independent island state.
-          await presentation.getByText("Second: 0", { exact: true }).click();
+          await presentation.locator('[data-client-counter="Second"]').click();
           await presentation.getByText("Second: 1", { exact: true }).waitFor();
-          await projection.getByText("Second: 0", { exact: true }).click();
+          await projection.locator('[data-client-counter="Second"]').click();
           await projection.getByText("Second: 1", { exact: true }).waitFor();
           const clientPath = join(components, "client/index.tsx");
           const clientSource = await readFile(clientPath, "utf8");
@@ -913,6 +914,9 @@ async function check(mode, port) {
         ["/talks/archive", "/slides"],
         ["/slides", "/talks/archive"],
       ]) {
+        // Detach the previous mount's Vite client before restarting the server.
+        // Its reconnect can otherwise reload the page during the next navigation.
+        await page.goto("about:blank");
         const restartOffset = log.length;
         await writeFile(settingsPath, `export const mountPath = ${JSON.stringify(mount)};\n`);
         for (let attempt = 0; attempt < 200 && !log.slice(restartOffset).includes("server restarted"); attempt++) {
@@ -923,7 +927,9 @@ async function check(mode, port) {
         const response = await fetch(origin + mount + "/demo/render");
         assert.equal(response.status, 200);
         assert.match(await response.text(), new RegExp(mount + "/demo/assets/logo.svg"));
-        await page.goto(origin + mount + "/legacy/render");
+        await waitForWorkerReload();
+        const legacy = await page.goto(origin + mount + "/legacy/render");
+        assert.equal(legacy?.status(), 200);
         assert.match(await page.textContent("body"), /Existing MDX still works/);
       }
     }
