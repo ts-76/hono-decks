@@ -7,6 +7,10 @@
 
 Versions are examples. semantic-release uses the last reachable release and Conventional Commits. Squash titles and breaking-change footers matter. The stable Hono 5 compatibility work, viewer fixes and internal cleanup ship together in a single feature PR. A preview dropping Hono 4 needs a breaking commit. No RC branch or tag is configured.
 
+The workflow runs semantic-release 26 on Node 26.15.1. The isolated npm publisher
+is installed and verified first on Node 24.22.1. Its wrapper keeps the absolute
+Node 24 executable path when the release coordinator switches runtimes.
+
 ## Choosing a target
 
 - Keep experimental Hono APIs out of stable runtime code, bundles, examples and public declarations. Test the packed package against both supported Hono majors.
