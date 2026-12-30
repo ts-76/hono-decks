@@ -17,14 +17,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
           node-version: "24.22.1"
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp run build
-      - run: npm exec --yes --package=playwright@1.64.0 -- playwright install --with-deps chromium
+      - run: npm exec --yes --package=playwright@1.66.1 -- playwright install --with-deps chromium
       - run: node scripts/verify-void-markdown.mjs
         env:
           CONSUMER_PACKAGE_MANAGER: npm

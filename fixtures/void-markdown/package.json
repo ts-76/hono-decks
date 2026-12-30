@@ -9,18 +9,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@shikijs/transformers": "4.5.0",
-    "hono": "4.13.16",
+    "@shikijs/transformers": "4.8.2",
+    "hono": "4.13.28",
     "markdown-exit": "1.3.0",
     "markdown-it-container": "4.0.0",
-    "shiki": "4.5.0",
-    "vite": "8.3.7",
+    "shiki": "4.8.2",
+    "vite": "8.4.6",
     "void": "1.1.11",
     "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@types/node": "24.0.0",
-    "playwright": "1.64.0",
+    "@types/node": "24.19.2",
+    "playwright": "1.66.1",
     "typescript": "5.9.3"
   },
   "packageManager": "pnpm@12.21.0"

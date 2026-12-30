@@ -2,5 +2,6 @@ minimumReleaseAge: 4320
 blockExoticSubdeps: true
 ignoreScripts: true
 overrides:
-  "@hono/vite-dev-server>@hono/node-server": 2.1.11
-  "@hono/vite-dev-server>minimatch": 11.0.18
+  "@hono/vite-dev-server>@hono/node-server": 2.2.0
+  "@hono/vite-dev-server>minimatch": 11.0.28
+  "minimatch@11.0.0 - 11.0.24": 11.0.28
