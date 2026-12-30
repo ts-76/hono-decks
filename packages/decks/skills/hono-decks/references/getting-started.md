@@ -22,7 +22,7 @@ for manual integration and non-Vite applications.
 
 For an existing Void app, use `npx hono-decks init --framework void` after
 installing the compatible packages and Markdown peers described in the README.
-New installs use `void-plugin-hono-jsx@^0.9.1`; existing compatible Void 1.1 apps may retain adapter 0.6. Init connects the existing Vite config, creates the routing
+New installs use `void-plugin-hono-jsx@^0.14.0` and `@ts-76/hono-markdown@^0.3.0`; existing compatible Void 1.1 apps may retain adapter 0.6. Init connects the existing Vite config, creates the routing
 middleware and a sample `.md` deck at `/decks/welcome`, and uses virtual modules without generated
 files. Use the app's normal `dev` and `build` scripts without changes or a manual
 compile. Existing `.mdx` files remain supported. Unsupported configs or existing

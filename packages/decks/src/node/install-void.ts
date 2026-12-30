@@ -1,4 +1,4 @@
-import { legacyMarkdownDependencies, voidDependencies } from "../adapters/void";
+import { legacyMarkdownDependencies, previousVoidDependencies, voidDependencies } from "../adapters/void";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -46,8 +46,13 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
     }
   };
   const hostVersion = missing("void") ? undefined : await installedVersion(require.resolve("void"), "void");
-  let legacyVoid = (hostVersion ?? "").startsWith("1.1.");
-  const required = [...voidDependencies, ...(legacyVoid ? legacyMarkdownDependencies : [])];
+  const legacyVoid = hostVersion?.startsWith("1.1.");
+  const previous = legacyVoid || hostVersion?.startsWith("1.2.");
+  const compiler = previous ? "void-plugin-hono-jsx/markdown/compiler" : "@ts-76/hono-markdown/compiler";
+  const required = [
+    ...(previous ? previousVoidDependencies : voidDependencies),
+    ...(legacyVoid ? legacyMarkdownDependencies : []),
+  ];
   for (const [id, spec] of required) {
     if (missing(id!)) continue;
     const version = await installedVersion(require.resolve(id!), id!);
@@ -59,17 +64,18 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
       if (
         !current ||
         current[0] !== min[0] ||
-        (id === "void"
+        (id === "void" && previous
           ? !((current[1] === 1 && current[2]! >= 11) || (current[1] === 2 && current[2]! >= 1))
-          : compare(current, min) < 0)
+          : compare(current, min) < 0 || (id === "void" && current[1] !== 21))
       ) {
         throw new Error(
           `Installed ${id}@${version} is incompatible with ${spec}. Update it explicitly before --install.`,
         );
       }
-      if (id === "void") legacyVoid = current[1] === 1;
     }
   }
+  if (!previous && !options.adapter && !missing("void-plugin-hono-jsx/markdown/compiler"))
+    throw new Error("Update void-plugin-hono-jsx to ^0.14.0 before installing on Void 1.21.");
   const specs = required.filter(([id]) => missing(id!)).map(([, spec]) => spec!);
   let packageDirectory = cwd;
   let hasLocalDecks = false;
@@ -93,8 +99,9 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
       pkg.dependencies?.["hono-decks"] ?? pkg.devDependencies?.["hono-decks"] ?? JSON.parse(ownPackage).version;
     specs.push(`hono-decks@${requested}`);
   }
-  if (options.adapter || missing("void-plugin-hono-jsx/markdown/compiler")) {
-    let adapter = options.adapter ?? `void-plugin-hono-jsx@${legacyVoid ? "^0.6.0" : "^0.9.1"}`;
+  if (!previous && missing(compiler)) specs.push("@ts-76/hono-markdown@^0.3.0");
+  if (options.adapter || missing(previous ? compiler : "void-plugin-hono-jsx/markdown")) {
+    let adapter = options.adapter ?? `void-plugin-hono-jsx@${legacyVoid ? "^0.6.0" : previous ? "^0.9.1" : "^0.14.0"}`;
     if (/^\d+\./.test(adapter)) adapter = "void-plugin-hono-jsx@" + adapter;
     else if (modernYarn && (adapter.endsWith(".tgz") || adapter.startsWith("file:")))
       adapter = "void-plugin-hono-jsx@file:" + resolve(cwd, adapter.replace(/^file:/, ""));
@@ -122,7 +129,8 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
 import { pathToFileURL } from "node:url";
 const require = createRequire(process.cwd() + "/package.json");
 for (const id of ${JSON.stringify(required.map(([id]) => id))}) require.resolve(id);
-const compiler = await import(pathToFileURL(require.resolve("void-plugin-hono-jsx/markdown/compiler")).href);
+${previous ? "" : 'require.resolve("void-plugin-hono-jsx/markdown");'}
+const compiler = await import(pathToFileURL(require.resolve("${compiler}")).href);
 if (typeof compiler.compileMarkdownModule !== "function" || typeof compiler.readMarkdownModule !== "function") throw new Error("Missing module compiler API");`;
   await new Promise<void>((resolve, reject) => {
     execFile(process.execPath, ["--input-type=module", "--eval", check], { cwd }, (error, _stdout, stderr) => {

@@ -5,9 +5,9 @@
   "node": "24.22.1",
   "target": "linux-x64",
   "sourceCommit": "29d36eeb0dea9b9ad59a246115045effd4872ca0",
-  "lockSha256": "ea556c5e90a97826269e06bbb547528a43ef28b1b27059e357fa4c36f514b947",
-  "inventorySha256": "ed226bcdc4f88858fa69f0e3e51e07f07969d9f31af89562b2d5d1837a3671c2",
-  "filesSha256": "58601b7c77d2b871d86733375b02c370aae37b5e13c5bdaca64d641a173f7cb3",
+  "lockSha256": "67ab8adb56466005a723557d06c8217fdb82a4f0b808cacabf404e239ccd5021",
+  "inventorySha256": "8568c618c3aa6f459f03f24ccc6ddc2fb0a66ee8bc3870f4f42911874ca8e6a3",
+  "filesSha256": "98ee21fc3bf6db973a02293afec37b34f8a46c93adc45582c034ef0d0b844cda",
   "distribution": {
     "name": "npm",
     "url": "https://registry.npmjs.org/npm/-/npm-11.21.3.tgz",
@@ -16,5 +16,5 @@
     "entrySha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7"
   },
   "acceptedFindings": [],
-  "scope": "Private npm runtime from integrity-pinned upstream CLI code and security-pinned glob 14.0.7, minimatch 11.0.10 and tar 8.1.3 outside upstream dependency ranges; hono-decks semantic-release metadata commands and one exact accepted tarball publish; Node 24.22.1; scripts disabled; isolated auth/config/cache, mandatory OIDC preflight/provenance, source-content comparison and fresh zero-finding audit. Never publish a directory or execute lifecycle scripts."
+  "scope": "Private npm runtime from integrity-pinned upstream CLI code and security-pinned glob 14.0.7, minimatch 11.0.31 and tar 8.2.3 outside upstream dependency ranges; hono-decks semantic-release metadata commands and one exact accepted tarball publish; Node 24.22.1; scripts disabled; isolated auth/config/cache, mandatory OIDC preflight/provenance, source-content comparison and fresh zero-finding audit. Never publish a directory or execute lifecycle scripts."
 }

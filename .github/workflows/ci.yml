@@ -71,7 +71,7 @@ jobs:
           cp -rf examples/void/. "$app/"
           npm pack ./packages/decks --ignore-scripts --pack-destination "$app"
           cd "$app"
-          pnpm add hono@5.0.2 ./hono-decks-*.tgz
+          pnpm add hono@5.0.3 ./hono-decks-*.tgz
           pnpm run typecheck
           pnpm run build
       - run: examples/basic/node_modules/.bin/agent-browser install

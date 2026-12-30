@@ -1,9 +1,8 @@
 # Void Hono Markdown consumer
 
 This standalone fixture uses real package tarballs. It is not a workspace member.
-It requires pnpm 12.21.0, Node 24.22.1 and `void-plugin-hono-jsx@^0.6.0` with its standalone
-compiler and client exports. By default, verification lets init install the
-published adapter. No registry publication is performed by verification.
+The default run tests Void 1.21.1 and the published 0.14 adapter with the shared compiler.
+Set `VOID_LEGACY=true` for Void 1.1.11 and adapter 0.6. Verification never publishes packages.
 
 From the hono-decks repository, after building hono-decks:
 
@@ -13,7 +12,7 @@ node scripts/verify-void-markdown.mjs
 
 The verifier installs the hono-decks tarball and the fixture's pinned dependencies into a
 temporary directory, runs `init --framework void --install`, verifies the generated
-`^0.6.0` adapter dependency, then cold `pnpm run build`
+adapter and compiler dependencies, then cold `pnpm run build`
 and cold `pnpm run dev` without a preceding compile, and checks dev/preview in Chromium.
 It starts with missing Markdown dependencies, verifies automatic installation, and tests all four island policies, independent state, context, CSS, and component edits. It also runs separate CLI failure/rollback checks. A non-root Vite asset base
 checks development-client loading and reloads. Changing an imported mount-path
@@ -22,7 +21,7 @@ then restores the mount before preview.
 It retains that consumer and its evidence.json for inspection. Install Chromium
 with Playwright if it is not already available. This does not deploy to Cloudflare.
 
-To test a local adapter instead, set
+To test a legacy Void 1.2 adapter instead, set
 `VOID_HONO_PACKAGE=/absolute/path/to/void-plugin-hono-jsx.tgz`; the verifier then
 passes `--adapter <tarball>` explicitly.
 
