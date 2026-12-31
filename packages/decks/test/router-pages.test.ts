@@ -18,7 +18,7 @@ describe("decksRouter page surfaces", () => {
       }
     }
   });
-  it("does not display external asset diagnostics in render, presentation, or print pages", async () => {
+  it("does not display external asset diagnostics in development pages", async () => {
     const external = {
       ...deck,
       warnings: [
@@ -27,9 +27,9 @@ describe("decksRouter page surfaces", () => {
       ],
     };
     const app = new Hono();
-    app.route("/slides", decksRouter({ source: manifestDeckSource({ decks: [external] }) }));
+    app.route("/slides", decksRouter({ source: manifestDeckSource({ decks: [external] }), dev: true }));
 
-    for (const surface of ["render", "presentation", "print"]) {
+    for (const surface of ["render", "presentation"]) {
       const response = await app.request(`/slides/deck1/${surface}`);
       expect(response.status).toBe(200);
       const html = await response.text();

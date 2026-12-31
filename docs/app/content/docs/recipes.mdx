@@ -79,6 +79,27 @@ Store bearer tokens as Wrangler secrets rather than plain `vars` values.
 
 </section>
 
+<section id={"static-export"}>
+
+## Publish decks as static files
+
+`hono-decks export` renders decks to files for hosts that do not run a Worker, and needs no Cloudflare binding.
+
+```bash
+hono-decks export                       # every deck, to dist-decks/
+hono-decks export launch --out public   # one deck
+hono-decks export --base /my-repo       # hosted under a path, such as GitHub Pages
+hono-decks export launch --single       # one HTML file that opens without a server
+```
+
+A site export contains the deck list, viewer, slide, presentation, print, and overview pages, plus local assets and islands. `--single` writes only the presentation page and embeds local assets and islands in it. Navigate that file with the keyboard or by swiping.
+
+Drafts and speaker notes are left out. `--presenter` adds the presenter pages, which contain the notes, so do not publish them unprotected.
+
+Remote images, videos, and embeds still need a network connection; the command lists them. Options that the app passes to `createDecks()`, such as `components` or `style`, do not apply to exports. Existing files in the output directory are overwritten but never removed.
+
+</section>
+
 <section id={"remote-control"}>
 
 ## Cross-device presentation control

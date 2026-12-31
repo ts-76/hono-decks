@@ -154,7 +154,7 @@ Without `client: true`, the button renders but does not respond to clicks. Witho
 
 ## Reference assets and embeds explicitly
 
-External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings appear on slides and, with the deck and slide number, in the output of `hono-decks compile` and Vite. Warnings do not fail the compilation.
+External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings appear on slides during development and, with the deck and slide number, in the output of `hono-decks compile` and Vite. Warnings do not fail the compilation.
 
 Reference images under `decks/launch/assets/` with paths relative to `deck.mdx`. Explicit directives are available for `youtube`, `x`, `card`, `embed`, and `iframe`.
 
@@ -187,6 +187,20 @@ hono-decks keeps its default styles in `@layer hono-decks.base` and `@layer hono
 While the configured Vite or Wrangler `dev` command is running, saved deck sources are recompiled automatically. With Vite, supported content edits preserve the presentation and island state; client code edits or unsafe updates reload the presentation iframe and reset island state while retaining the viewer and slide/step. The cf examples enable `build.devReload`. In development, visible render and presentation pages check for a new build every 1.2 seconds and reload after a change. This resets island state. Vite keeps its own live update stream.
 
 Direct Wrangler live reload follows Wrangler behavior. Use `npx hono-decks compile` when checking the CLI/file compiler separately. Compile errors identify the source file and slide number.
+
+### Check decks before publishing
+
+`hono-decks check` compiles every deck in memory and lists problems with hints, without writing files. It finds frontmatter typos, missing or unpublished images, undefined components, and islands that never become interactive.
+
+```text
+decks/launch/deck.mdx
+  slide 2  warning  Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]
+    Hint: Did you mean "layout"?
+
+Checked 1 deck: 0 errors, 1 warning.
+```
+
+It exits with 1 when a deck does not compile, and also on warnings with `--strict`. `--json` prints `ok`, `decks`, and `diagnostics` for scripts and coding agents. It does not run components or measure layout, and it reports components supplied through `createDecks({ components })` as undefined.
 
 ### Development overflow warnings
 

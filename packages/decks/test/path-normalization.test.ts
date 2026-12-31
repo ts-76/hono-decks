@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vite-plus/test";
+import { Hono } from "hono";
+import { decksRouter } from "../src/server/router";
+import { manifestDeckSource } from "../src/source/manifest-source";
+import { withR2Assets } from "../src/source/r2-assets";
+import { deck } from "./support/router-fixtures";
 import { buildAssetRefs } from "../src/generator/assets";
 import { createDeckPaths } from "../src/server/paths";
 import { normalizeMountPath, normalizePath } from "../src/shared/path-text";
@@ -61,6 +66,33 @@ describe("path normalization", () => {
     expect(rootMount?.publicPath).toBe("/intro/assets/hero.png");
     expect(createDeckPaths("//slides/", "intro").assets).toBe("/slides/intro/assets");
   });
+
+  it.each(["図 1.svg", "my logo.svg", "a#b.svg", "a&b.svg", "100%.svg", "a%20b.svg", "写真/表紙.png"])(
+    "serves the asset named %s from the manifest and R2",
+    async (name) => {
+      const slug = "発表";
+      const assets = await buildAssetRefs(slug, [`decks/${slug}/assets/${name}`, `decks/${slug}/assets/other.svg`], {
+        root: "decks",
+        mountPath: "/slides",
+        readBinary: async (path) => new TextEncoder().encode(path),
+      });
+      const source = manifestDeckSource({ decks: [{ ...deck, slug, assets }] });
+      const requested: string[] = [];
+      const bucket = {
+        async get(key: string) {
+          requested.push(key);
+          return null;
+        },
+      };
+      for (const current of [source, withR2Assets(source, { bucket: () => bucket as never })]) {
+        const app = new Hono().route("/slides", decksRouter({ source: current }));
+        const response = await app.request(assets[0]!.publicPath);
+        expect(response.status).toBe(200);
+        expect(await response.text()).toBe(`decks/${slug}/assets/${name}`);
+      }
+      expect(requested).toEqual([`decks/${slug}/assets/${name}`]);
+    },
+  );
 
   it("rejects the slash-trim regex removed from server/paths.ts in 2bbf1eb", () => {
     const removed = 'const mount = trimmed.replace(/^\\/+|\\/+$/g, "");';
