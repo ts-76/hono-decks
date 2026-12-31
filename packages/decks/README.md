@@ -604,6 +604,35 @@ The presentation prepares images and CSS backgrounds for the next slide, reuses 
 
 Set `duration: 20m` in deck frontmatter for a target (also `1h30m`, `90s`, or a number of minutes). Override it with `createDecks({ presenter: { duration: 1200 } })`, in seconds, or use the same string syntax. The timer never starts by itself: press Start or `T` when the talk begins, and `T` again to pause it. Reset clears it. Open **Settings** below the timer and type a target in minutes to set or change it for that presenter tab (it overrides the configured duration, survives reloads, and is relayed to the remote); clear the field to remove it. **Use default** restores the configured duration. The presenter tab retains its elapsed and paused state across reloads. With a target, the timer also shows the remaining time and your pace against the current slide's share of the target (on pace, ahead, or behind). Give a slide its own budget with `time: 3m` in its frontmatter (same syntax as `duration`); slides without one share the rest equally. Put `appendix: true` on the first appendix slide to leave it and every later slide out of the pace. Choose which readouts appear with `timer: { pace: false, remaining: false, overtime: false }` in deck frontmatter or `presenter: { timer: { ... } }` in `createDecks()`, and toggle them for a presenter tab under **Settings** → **Show**; the remote follows. With remaining time hidden, it still appears once the talk runs over unless overtime is hidden too; with overtime hidden, remaining time stops at 00:00.
 
+## Checking decks
+
+`hono-decks check` compiles every deck in memory and lists problems with hints, without writing files. It finds frontmatter typos, missing or unpublished images, undefined components, and islands that never become interactive.
+
+~~~text
+decks/launch/deck.mdx
+  slide 2  warning  Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]
+    Hint: Did you mean "layout"?
+
+Checked 1 deck: 0 errors, 1 warning.
+~~~
+
+It exits with 1 when a deck does not compile, and also on warnings with `--strict`. `--json` prints `ok`, `decks`, and `diagnostics` for scripts and coding agents. It does not run components or measure layout, and it reports components supplied through `createDecks({ components })` as undefined.
+
+## Static export
+
+`hono-decks export` renders decks to static files for hosts that do not run a Worker.
+
+~~~bash
+hono-decks export                       # every deck, to dist-decks/
+hono-decks export launch --out public   # one deck
+hono-decks export --base /my-repo       # hosted under a path, such as GitHub Pages
+hono-decks export launch --single       # one HTML file that opens without a server
+~~~
+
+The site contains the deck list, viewer, slide, presentation, print, and overview pages, plus local assets and islands. Drafts and speaker notes are left out. `--presenter` adds the presenter pages, which contain the notes, so do not publish them unprotected.
+
+`--single` embeds local assets and islands in the presentation page. Remote images, videos, and embeds still need a network connection; the command lists them. Options that the app passes to `createDecks()`, such as `components` or `style`, do not apply to exports. Existing files in the output directory are overwritten but never removed.
+
 ## Development overflow warnings
 
 In development, the active slide is checked for elements outside the 1920 × 1080 canvas and for content clipped by `overflow: hidden` or `clip`. Findings appear in a warning panel and the affected elements are outlined. Checks rerun after slide changes, resizing, image and font loading, and live updates. Add `data-hono-decks-allow-overflow` to an intentionally overflowing element to exclude its subtree. Decorative `aria-hidden="true"` subtrees are also ignored. Scrollable containers are treated as clipping boundaries; visual effects such as shadows are not measured. Production and print pages omit the checker.
