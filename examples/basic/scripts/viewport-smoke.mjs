@@ -134,17 +134,17 @@ async function runViewportCheck(check, slug, verifyNavigation) {
 
 /** Highlighted lines follow the same clicks as fires, and the deck moves on after the last step. */
 async function verifyCodeSteps(label) {
-  await waitForCodeState("1 / 2", [1], `${label} code first step`);
+  await waitForCodeState("1 / 4", [1], `${label} code first step`);
   await agent(["--session", session, "press", "ArrowRight"]);
-  await waitForCodeState("1 / 2", [3, 4, 5], `${label} code second step`);
+  await waitForCodeState("1 / 4", [3, 4, 5], `${label} code second step`);
   await agent(["--session", session, "press", "ArrowRight"]);
-  await waitForCodeState("1 / 2", [1, 2, 3, 4, 5], `${label} code last step`);
+  await waitForCodeState("1 / 4", [1, 2, 3, 4, 5], `${label} code last step`);
   await agent(["--session", session, "press", "ArrowRight"]);
-  await waitForCodeState("2 / 2", [2], `${label} CodeBlock highlight`);
+  await waitForCodeState("2 / 4", [2], `${label} CodeBlock highlight`);
   await agent(["--session", session, "press", "ArrowLeft"]);
-  await waitForCodeState("1 / 2", [1, 2, 3, 4, 5], `${label} code step after going back`);
+  await waitForCodeState("1 / 4", [1, 2, 3, 4, 5], `${label} code step after going back`);
   await agent(["--session", session, "press", "ArrowLeft"]);
-  await waitForCodeState("1 / 2", [3, 4, 5], `${label} code previous step`);
+  await waitForCodeState("1 / 4", [3, 4, 5], `${label} code previous step`);
 }
 
 async function waitForCodeState(position, lines, label) {

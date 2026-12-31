@@ -9,6 +9,7 @@ import {
   splitCodeInfo,
   type CodeStep,
 } from "./code-block";
+import { renderMermaid } from "./mermaid";
 import type { LinkCardOgpMetadata } from "./ogp";
 
 export interface MarkdownNode {
@@ -70,13 +71,20 @@ export interface SyntaxWarning {
 }
 
 export interface CodeHighlightContext {
-  warn(warning: SyntaxWarning): void;
+  warn(this: void, warning: SyntaxWarning): void;
   /** Returns the code selected by a fence's `file` option. */
   readCode(reference: string): Promise<string>;
+  /** Makes diagram IDs unique in the page, which holds every slide. */
+  slideNumber: number;
 }
 
+interface HighlightState extends CodeHighlightContext {
+  diagrams: number;
+}
+
+/** Highlights code blocks and draws ```mermaid ones. `<CodeBlock lang="mermaid">` shows the source. */
 export function remarkCodeHighlight(context: CodeHighlightContext) {
-  return (tree: MarkdownNode) => highlightMarkdownNode(tree, context);
+  return (tree: MarkdownNode) => highlightMarkdownNode(tree, { ...context, diagrams: 0 });
 }
 
 function transformDeckSyntaxChildren(
@@ -371,12 +379,13 @@ function toYoutubeEmbedUrl(value: string): string {
   }
 }
 
-async function highlightMarkdownNode(node: MarkdownNode, context: CodeHighlightContext): Promise<void> {
+async function highlightMarkdownNode(node: MarkdownNode, context: HighlightState): Promise<void> {
   const { warn } = context;
   if (node.type === "code") {
     const info = splitCodeInfo(node.lang, node.meta);
     const { title, file, steps, unsupported } = parseCodeOptions(info.meta);
     const lang = info.lang ?? (file && /\.([A-Za-z0-9]+)(?:#.*)?$/.exec(file)?.[1]);
+    const diagramId = `diagram-${context.slideNumber}-${(context.diagrams += 1)}-`;
     const written = typeof node.value === "string" ? node.value : "";
     if (file && written.trim()) throw new Error(`A code block with file="${file}" must be empty.`);
     const code = file ? await context.readCode(file) : written;
@@ -387,20 +396,32 @@ async function highlightMarkdownNode(node: MarkdownNode, context: CodeHighlightC
         hint: codeOptionHint(option),
       });
     }
-    warnAboutMissingLines(steps, code, warn);
-    const highlightedHtml = await highlightCodeBlock(code, lang, steps);
-
-    node.type = "mdxJsxFlowElement";
-    node.name = "CodeBlock";
-    node.attributes = [
-      ...(lang ? [mdxAttribute("lang", lang)] : []),
-      ...(title ? [mdxAttribute("filename", title)] : []),
-      mdxAttribute("highlightedHtml", highlightedHtml),
-    ];
-    node.children = [{ type: "text", value: code }];
+    const caption = title ? [mdxAttribute("filename", title)] : [];
     delete node.value;
     delete node.lang;
     delete node.meta;
+    if (lang === "mermaid" || lang === "mmd") {
+      if (steps) {
+        warn({
+          code: "unsupported-code-option",
+          message: "Line numbers have no effect on a Mermaid diagram.",
+          hint: 'Use <CodeBlock lang="mermaid"> to show the source instead.',
+        });
+      }
+      const { svg, width } = await renderMermaid(code, diagramId);
+      const attributes = [mdxAttribute("svg", svg), mdxAttribute("width", width), ...caption];
+      Object.assign(node, mdxElement("MermaidDiagram", attributes, []));
+      return;
+    }
+    warnAboutMissingLines(steps, code, warn);
+    const highlightedHtml = await highlightCodeBlock(code, lang, steps);
+
+    const attributes = [
+      ...(lang ? [mdxAttribute("lang", lang)] : []),
+      ...caption,
+      mdxAttribute("highlightedHtml", highlightedHtml),
+    ];
+    Object.assign(node, mdxElement("CodeBlock", attributes, [{ type: "text", value: code }]));
     return;
   }
 

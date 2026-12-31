@@ -145,6 +145,7 @@ async function compileMdxModuleDeck(
       resolveOgp: input.resolveOgp,
       layout: slideMeta.layout,
       warn: (warning) => warnings.push({ ...warning, slideIndex: index }),
+      slideNumber: index + 1,
       readCode: (reference) => readCodeFile(input, entry.sourcePath, reference),
     });
 

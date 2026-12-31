@@ -22,7 +22,7 @@ describe("development scripts", () => {
     const wranglerJson = await readFile(new URL("../wrangler.config.ts", import.meta.url), "utf8");
 
     expect(wranglerJson).toContain('command: "pnpm run decks:compile:hook"');
-    expect(wranglerJson).toContain('watchDir: ["decks"]');
+    expect(wranglerJson).toContain('watchDir: ["decks", "src"]');
     expect(wranglerJson).not.toContain('"alias"');
     expect(wranglerJson).not.toContain("../../packages/decks");
   });

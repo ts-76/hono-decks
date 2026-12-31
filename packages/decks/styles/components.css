@@ -16,6 +16,26 @@
   .hono-decks-code-highlight .line[data-code-dimmed] {
     opacity: var(--hono-decks-code-dimmed-opacity);
   }
+  .hono-decks-diagram {
+    --pele-bg: var(--hono-decks-background);
+    --pele-fg: var(--hono-decks-color);
+    --pele-muted: var(--hono-decks-muted-color);
+    --pele-line: var(--hono-decks-muted-color);
+    --pele-surface: var(--hono-decks-card-background);
+    --pele-surface-alt: var(--hono-decks-card-image-background);
+    --pele-border: var(--hono-decks-border-color);
+    --pele-accent: var(--hono-decks-accent-color);
+    margin: 1rem 0;
+  }
+  /* The width is set in em, so diagram text matches the surrounding font size until the slide is full. */
+  .hono-decks-diagram-canvas {
+    max-width: 100%;
+  }
+  .hono-decks-diagram-canvas > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
   .hono-decks-embed-frame {
     margin: 1rem 0;
     max-width: 100%;
