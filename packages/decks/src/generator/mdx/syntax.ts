@@ -1,5 +1,13 @@
 import { codeToHtml } from "shiki";
 import { stripEdges } from "../../shared/edge";
+import {
+  codeOptionHint,
+  codeStepsTransformer,
+  lineBeyondCode,
+  parseCodeOptions,
+  parseCodeSteps,
+  type CodeStep,
+} from "./code-block";
 import type { LinkCardOgpMetadata } from "./ogp";
 
 export interface MarkdownNode {
@@ -14,7 +22,16 @@ export interface MarkdownNode {
   children?: MarkdownNode[];
   data?: {
     hProperties?: Record<string, unknown>;
+    /** Parsed expression of an MDX `{…}` child. */
+    estree?: { body?: { expression?: LiteralExpression }[] } | null;
   };
+}
+
+interface LiteralExpression {
+  type: string;
+  value?: unknown;
+  expressions?: unknown[];
+  quasis?: { value: { cooked?: string | null } }[];
 }
 
 export function remarkDeckSyntax(input: { linkCardMetadata?: Map<string, LinkCardOgpMetadata> } = {}) {
@@ -45,9 +62,15 @@ export function remarkTwoColumns() {
   };
 }
 
-export function remarkCodeHighlight() {
+export interface SyntaxWarning {
+  code: string;
+  message: string;
+  hint?: string;
+}
+
+export function remarkCodeHighlight(input: { warn?: (warning: SyntaxWarning) => void } = {}) {
   return async (tree: MarkdownNode) => {
-    await highlightMarkdownNode(tree);
+    await highlightMarkdownNode(tree, input.warn ?? (() => {}));
   };
 }
 
@@ -343,15 +366,28 @@ function toYoutubeEmbedUrl(value: string): string {
   }
 }
 
-async function highlightMarkdownNode(node: MarkdownNode): Promise<void> {
+async function highlightMarkdownNode(node: MarkdownNode, warn: (warning: SyntaxWarning) => void): Promise<void> {
   if (node.type === "code") {
     const code = typeof node.value === "string" ? node.value : "";
     const lang = typeof node.lang === "string" && node.lang ? node.lang : undefined;
-    const highlightedHtml = await highlightCodeBlock(code, lang);
+    const { title, steps, unsupported } = parseCodeOptions(node.meta);
+    for (const option of unsupported) {
+      warn({
+        code: "unsupported-code-option",
+        message: `Code block option ${option} is not supported and has no effect.`,
+        hint: codeOptionHint(option),
+      });
+    }
+    warnAboutMissingLines(steps, code, warn);
+    const highlightedHtml = await highlightCodeBlock(code, lang, steps);
 
     node.type = "mdxJsxFlowElement";
     node.name = "CodeBlock";
-    node.attributes = [...(lang ? [mdxAttribute("lang", lang)] : []), mdxAttribute("highlightedHtml", highlightedHtml)];
+    node.attributes = [
+      ...(lang ? [mdxAttribute("lang", lang)] : []),
+      ...(title ? [mdxAttribute("filename", title)] : []),
+      mdxAttribute("highlightedHtml", highlightedHtml),
+    ];
     node.children = [{ type: "text", value: code }];
     delete node.value;
     delete node.lang;
@@ -360,26 +396,77 @@ async function highlightMarkdownNode(node: MarkdownNode): Promise<void> {
   }
 
   if (node.type === "mdxJsxFlowElement" && node.name === "CodeBlock") {
-    const code = collectMarkdownText(node);
-    if (code.trim()) {
+    const code = codeBlockSource(node);
+    if (code?.trim()) {
       const lang = getMdxStringAttribute(node, "lang");
-      const highlightedHtml = await highlightCodeBlock(code, lang);
+      const highlight = codeBlockHighlight(node);
+      const steps = highlight ? parseCodeSteps(highlight) : undefined;
+      if (highlight && !steps) {
+        warn({
+          code: "unsupported-code-option",
+          message: `CodeBlock highlight="${highlight}" is not a list of line numbers and has no effect.`,
+          hint: 'Use highlight="2", highlight="2-3,7", or steps such as highlight="2-3|5|all".',
+        });
+      }
+      warnAboutMissingLines(steps, code, warn);
+      const highlightedHtml = await highlightCodeBlock(code, lang, steps);
       node.attributes = upsertMdxStringAttribute(node.attributes, "highlightedHtml", highlightedHtml);
     }
     return;
   }
 
   if (!Array.isArray(node.children)) return;
-  await Promise.all(node.children.map((child) => highlightMarkdownNode(child)));
+  await Promise.all(node.children.map((child) => highlightMarkdownNode(child, warn)));
 }
 
-async function highlightCodeBlock(code: string, lang: string | undefined): Promise<string> {
+/**
+ * The text of `<CodeBlock>`, reading `{`…`}` and `{"…"}` children as their value.
+ * Undefined when a child is computed; the component then renders it as plain code.
+ */
+function codeBlockSource(node: MarkdownNode): string | undefined {
+  const expressions = (node.children ?? []).filter((child) => child.type === "mdxFlowExpression");
+  if (!expressions.length) return collectMarkdownText(node);
+  const parts = (node.children ?? []).map((child) => {
+    if (child.type !== "mdxFlowExpression") return collectMarkdownText(child);
+    const expression = child.data?.estree?.body?.[0]?.expression;
+    if (typeof expression?.value === "string") return expression.value;
+    if (expression?.type !== "TemplateLiteral" || expression.expressions?.length) return undefined;
+    return expression.quasis?.[0]?.value.cooked ?? undefined;
+  });
+  return parts.includes(undefined) ? undefined : parts.join("").replace(/^\n|\n$/g, "");
+}
+
+/** `highlight="2-3"` or a literal expression such as `highlight={2}`. */
+function codeBlockHighlight(node: MarkdownNode): string | undefined {
+  const attributes = Array.isArray(node.attributes) ? node.attributes : [];
+  const value = attributes.find((item) => item.type === "mdxJsxAttribute" && item.name === "highlight")?.value;
+  if (typeof value === "string") return value;
+  const expression = value && typeof value === "object" && "value" in value ? value.value : undefined;
+  return typeof expression === "string" ? expression.trim().replace(/^(["'`])(.*)\1$/, "$2") : undefined;
+}
+
+function warnAboutMissingLines(
+  steps: CodeStep[] | undefined,
+  code: string,
+  warn: (warning: SyntaxWarning) => void,
+): void {
+  const line = steps && lineBeyondCode(steps, code);
+  if (!line) return;
+  const count = code.split("\n").length;
+  warn({
+    code: "code-line-out-of-range",
+    message: `A code block highlights line ${line}, but it has ${count} ${count === 1 ? "line" : "lines"}.`,
+  });
+}
+
+async function highlightCodeBlock(code: string, lang: string | undefined, steps?: CodeStep[]): Promise<string> {
   const language = lang && /^[A-Za-z0-9_#+.-]+$/.test(lang) ? lang : "text";
+  const options = { theme: "github-dark", transformers: steps ? [codeStepsTransformer(steps)] : [] };
   try {
-    return await codeToHtml(code, { lang: language, theme: "github-dark" });
+    return await codeToHtml(code, { ...options, lang: language });
   } catch (error) {
     if (language === "text") throw error;
-    return codeToHtml(code, { lang: "text", theme: "github-dark" });
+    return codeToHtml(code, { ...options, lang: "text" });
   }
 }
 

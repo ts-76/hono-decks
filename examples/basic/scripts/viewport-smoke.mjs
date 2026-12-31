@@ -125,8 +125,53 @@ async function runViewportCheck(check, slug, verifyNavigation) {
   if (slug === "motion") {
     await verifyMotionFireSteps(check.name);
   }
+  if (slug === "code") {
+    await verifyCodeSteps(check.name);
+  }
 
   await agent(["--session", session, "screenshot", path.join(artifactDir, `${check.name}-${slug}-viewer.png`)]);
+}
+
+/** Highlighted lines follow the same clicks as fires, and the deck moves on after the last step. */
+async function verifyCodeSteps(label) {
+  await waitForCodeState("1 / 2", [1], `${label} code first step`);
+  await agent(["--session", session, "press", "ArrowRight"]);
+  await waitForCodeState("1 / 2", [3, 4, 5], `${label} code second step`);
+  await agent(["--session", session, "press", "ArrowRight"]);
+  await waitForCodeState("1 / 2", [1, 2, 3, 4, 5], `${label} code last step`);
+  await agent(["--session", session, "press", "ArrowRight"]);
+  await waitForCodeState("2 / 2", [2], `${label} CodeBlock highlight`);
+  await agent(["--session", session, "press", "ArrowLeft"]);
+  await waitForCodeState("1 / 2", [1, 2, 3, 4, 5], `${label} code step after going back`);
+  await agent(["--session", session, "press", "ArrowLeft"]);
+  await waitForCodeState("1 / 2", [3, 4, 5], `${label} code previous step`);
+}
+
+async function waitForCodeState(position, lines, label) {
+  const expected = `${position}: ${lines}`;
+  let state;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    state = await evalJson(codeStateScript());
+    // A key pressed during a slide transition is queued instead of moving one step.
+    if (!state.transitioning && `${state.position}: ${state.lines}` === expected) return;
+    await sleep(100);
+  }
+  throw new Error(`${label}: expected ${expected}, got ${JSON.stringify(state)}`);
+}
+
+function codeStateScript() {
+  return `(() => {
+    const doc = window.top?.document ?? document;
+    const frame = doc.querySelector("iframe");
+    const slide = frame?.contentDocument?.querySelector(".slide:not([hidden])");
+    const lines = Array.from(slide?.querySelectorAll(".hono-decks-code-highlight .line") ?? []);
+    // Read the painted opacity, so a missing style fails even when the marks are right.
+    return {
+      position: (doc.querySelector("[data-slide-position]")?.textContent ?? "").trim(),
+      transitioning: Boolean(frame?.contentDocument?.querySelector("[data-active-transition]")),
+      lines: lines.flatMap((line, index) => (frame.contentWindow.getComputedStyle(line).opacity === "1" ? [index + 1] : [])),
+    };
+  })()`;
 }
 
 async function verifyMotionFireSteps(label) {

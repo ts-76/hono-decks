@@ -338,13 +338,39 @@ export function renderPresentationScript(nonce?: string): string {
     window.history.replaceState(null, "", url);
   }
 
+  // Fires and stepped code blocks share one click sequence, in source order.
   function slideFires(slide) {
-    return Array.from(slide?.querySelectorAll("[data-hono-decks-fire]") ?? []);
+    return Array.from(slide?.querySelectorAll("[data-hono-decks-fire],[data-hono-decks-code-steps]") ?? []);
+  }
+
+  function readCodeSteps(element) {
+    try {
+      const steps = JSON.parse(element.getAttribute("data-hono-decks-code-steps"));
+      return Array.isArray(steps) ? steps : [];
+    } catch { return []; }
+  }
+
+  function showCodeStep(code, steps, step) {
+    const lines = steps[Math.max(0, Math.min(steps.length - 1, step))];
+    code.querySelectorAll(".line").forEach((line, lineIndex) => {
+      line.toggleAttribute("data-code-dimmed", Array.isArray(lines) && !lines.includes(lineIndex + 1));
+    });
   }
 
   function fireSchedule(slide) {
     let cursor = 0;
-    const entries = slideFires(slide).map((fire) => {
+    const code = [];
+    const positions = new Map();
+    const entries = slideFires(slide).flatMap((fire) => {
+      if (fire.hasAttribute("data-hono-decks-code-steps")) {
+        const steps = readCodeSteps(fire);
+        // Lines start moving only after the fire around the block has revealed it.
+        const start = Math.max(cursor, positions.get(fire.closest("[data-hono-decks-fire]")) ?? 0);
+        code.push({ element: fire, steps, start });
+        // Like an absolute fire, a block revealed at a later absolute step leaves the sequence alone.
+        if (start === cursor) cursor += Math.max(0, steps.length - 1);
+        return [];
+      }
       const rawAt = fire.getAttribute("data-fire-at");
       let position;
       if (rawAt !== null && /^[0-9]+$/.test(rawAt)) {
@@ -354,9 +380,14 @@ export function renderPresentationScript(nonce?: string): string {
         cursor += offset;
         position = cursor;
       }
-      return { fire, position };
+      positions.set(fire, position);
+      return [{ fire, position }];
     });
-    return { entries, stepCount: Math.max(0, ...entries.map(({ position }) => position)) };
+    const lastSteps = [
+      ...entries.map(({ position }) => position),
+      ...code.map(({ start, steps }) => start + steps.length - 1),
+    ];
+    return { entries, code, stepCount: Math.max(0, ...lastSteps) };
   }
 
   function fireCountForSlide(slideIndex) {
@@ -379,6 +410,7 @@ export function renderPresentationScript(nonce?: string): string {
       fire.toggleAttribute("data-fire-hidden", !visible);
       fire.setAttribute("aria-hidden", visible ? "false" : "true");
     });
+    schedule.code.forEach(({ element, steps, start }) => showCodeStep(element, steps, stepIndex - start));
   }
 
 ${motionScript}

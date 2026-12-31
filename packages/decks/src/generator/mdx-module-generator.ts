@@ -29,6 +29,7 @@ import { emitModuleDecksRouter } from "./mdx/emit";
 import { resolveLinkCardMetadataByUrl } from "./mdx/ogp";
 import type { LinkCardOgpMetadata } from "./mdx/ogp";
 import { remarkCodeHighlight, remarkDeckSyntax, remarkTwoColumns } from "./mdx/syntax";
+import type { SyntaxWarning } from "./mdx/syntax";
 
 export type { LinkCardOgpMetadata } from "./mdx/ogp";
 
@@ -137,7 +138,11 @@ async function compileMdxModuleDeck(
       dirname(entry.sourcePath),
       dirname(slideModulePath),
     );
-    const code = await compileMdxModule(rewrittenSource, entry.sourcePath, index, input.resolveOgp, slideMeta.layout);
+    const code = await compileMdxModule(rewrittenSource, entry.sourcePath, index, {
+      resolveOgp: input.resolveOgp,
+      layout: slideMeta.layout,
+      warn: (warning) => warnings.push({ ...warning, slideIndex: index }),
+    });
 
     slideModules.push({
       path: slideModulePath,
@@ -198,11 +203,14 @@ async function compileMdxModule(
   source: string,
   sourcePath: string,
   slideIndex: number,
-  resolveOgp: CompileMdxModuleDecksInput["resolveOgp"],
-  layout?: string,
+  options: {
+    resolveOgp: CompileMdxModuleDecksInput["resolveOgp"];
+    layout?: string;
+    warn(warning: SyntaxWarning): void;
+  },
 ): Promise<string> {
   try {
-    const linkCardMetadata = await resolveLinkCardMetadataByUrl(source, resolveOgp);
+    const linkCardMetadata = await resolveLinkCardMetadataByUrl(source, options.resolveOgp);
     const compiled = String(
       await compile(
         { path: `${sourcePath}#slide-${slideIndex + 1}`, value: source },
@@ -215,8 +223,8 @@ async function compileMdxModule(
             remarkGfm,
             remarkDirective,
             remarkDeckSyntax({ linkCardMetadata }),
-            ...(layout === "two-cols" ? [remarkTwoColumns] : []),
-            remarkCodeHighlight,
+            ...(options.layout === "two-cols" ? [remarkTwoColumns] : []),
+            [remarkCodeHighlight, { warn: options.warn }],
           ],
         },
       ),
