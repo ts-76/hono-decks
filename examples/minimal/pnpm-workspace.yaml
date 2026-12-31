@@ -4,3 +4,5 @@ minimumReleaseAgeExclude:
   - hono-decks
 blockExoticSubdeps: true
 ignoreScripts: true
+overrides:
+  "ws@8": 8.23.4
