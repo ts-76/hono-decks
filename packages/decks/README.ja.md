@@ -2,7 +2,18 @@
 
 **next 先行版** は Hono `^5.0.2` が必要です。Hono 4 を使う場合は安定版の `hono-decks@latest` を選んでください。公開状況は `npm view hono-decks dist-tags` で確認できます。
 
-スライド内の Hono DOM Island で実験的な `useDeck()` を利用できます。ページ番号と `goTo(page)` は1始まりです。`step` は0始まりで、`isFirst` と `isLast` は段階表示も考慮します。先行版の API は変更される可能性があります。
+### スライド内で Signals を使う
+
+`hono-decks/client` の実験的な `useDeck()` を Hono DOM のクライアントコンポーネント内で呼び出します。状態は読み取り専用の Signal です。JSX のテキストや属性には直接渡せます。イベント内で現在値を読むときは `.value` を使います。
+
+- `page` と `goTo(page)` は 1 始まりです。`count` は総ページ数です。
+- `progress` はビューアーと同じく `page / count` です。全 4 ページの 1 ページ目は 0.25 で、段階表示を進めても変わりません。
+- `title` は現在のスライドのタイトルです。タイトルがない場合は空文字列です。
+- `step` は 0 始まりで、`stepCount` はそのページの段階数です。`isFirst` と `isLast` は段階表示も考慮します。
+- `play()` で 5 秒ごとに 1 段階または 1 ページ進みます。`play(3000)` なら 3 秒です。間隔は 1,000〜2,147,483,647 ミリ秒の整数で、範囲外の指定は無視します。
+- `isPlaying` は同じスライド文書内のコンポーネントで共有されます。`pause()`、手動移動、一覧表示、タブの非表示、開発時の再読み込み、最終段階への到達で停止します。自動では再開しません。
+
+自動送りを使う場合は、どのページからも停止できるように操作ボタンを置いてください。先行版の API は変更される可能性があります。
 
 ```tsx
 /** @jsxImportSource hono/jsx/dom */
@@ -12,9 +23,14 @@ export function Controls() {
   const deck = useDeck()
   return (
     <div>
-      <button disabled={deck.isFirst} onClick={deck.prev}>Prev</button>
+      <span>{deck.title}</span>
+      <progress aria-label="進捗" value={deck.progress} max={1} />
+      <button disabled={deck.isFirst} onClick={deck.prev}>前へ</button>
       <span>{deck.page} / {deck.count}</span>
-      <button disabled={deck.isLast} onClick={deck.next}>Next</button>
+      <button disabled={deck.isLast} onClick={deck.next}>次へ</button>
+      <button disabled={deck.isLast} onClick={() => deck.isPlaying.value ? deck.pause() : deck.play()}>
+        {deck.isPlaying.value ? "停止" : "再生"}
+      </button>
     </div>
   )
 }

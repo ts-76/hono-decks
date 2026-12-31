@@ -2,7 +2,18 @@
 
 **Next preview** requires Hono `^5.0.2`. Stay on `hono-decks@latest` for Hono 4. Check availability with `npm view hono-decks dist-tags`.
 
-Use the experimental `useDeck()` hook inside a Hono DOM slide island. Pages and `goTo(page)` start at 1. The `step` signal starts at 0. Both `isFirst` and `isLast` account for progressive reveals. Preview APIs may change.
+### Signals in slide components
+
+Call the experimental `useDeck()` from `hono-decks/client` in a Hono DOM slide island. Pass read-only signals directly to JSX text or attributes. Read `.value` inside event handlers.
+
+- `page` and `goTo(page)` start at 1. `count` is the number of slides.
+- `progress` matches the viewer bar (`page / count`). Slide 1 of 4 reports 0.25 throughout its reveals.
+- `title` is the current slide title, or an empty string for an untitled slide.
+- `step` starts at 0 and `stepCount` counts reveals on this slide. `isFirst` and `isLast` include reveals.
+- `play()` advances one reveal or slide every five seconds. Use `play(3000)` for three seconds. Intervals outside the integer range 1,000–2,147,483,647 milliseconds are ignored.
+- `isPlaying` is shared across islands in the same presentation document. Playback stops on `pause()`, manual navigation, overview, a hidden tab, live refresh or the final reveal. It never resumes automatically.
+
+Provide controls on every slide so people can pause playback. Preview APIs may change.
 
 ```tsx
 /** @jsxImportSource hono/jsx/dom */
@@ -12,9 +23,14 @@ export function Controls() {
   const deck = useDeck()
   return (
     <div>
+      <span>{deck.title}</span>
+      <progress aria-label="Progress" value={deck.progress} max={1} />
       <button disabled={deck.isFirst} onClick={deck.prev}>Prev</button>
       <span>{deck.page} / {deck.count}</span>
       <button disabled={deck.isLast} onClick={deck.next}>Next</button>
+      <button disabled={deck.isLast} onClick={() => deck.isPlaying.value ? deck.pause() : deck.play()}>
+        {deck.isPlaying.value ? "Pause" : "Play"}
+      </button>
     </div>
   )
 }
