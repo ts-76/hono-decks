@@ -43,7 +43,7 @@ async function stub(cwd: string, name: string, version?: string) {
       exports:
         name === "@ts-76/hono-markdown"
           ? { "./compiler": "./index.js" }
-          : version === "0.14.0"
+          : version === "0.14.0" || version === "0.15.1"
             ? { "./markdown": "./index.js" }
             : { ".": "./index.js", "./markdown/compiler": "./index.js" },
     }),
@@ -104,6 +104,69 @@ describe("Void dependency installation", () => {
     }
   });
 
+  it("selects Hono 5 and compatible Markdown packages for a new Void 1.21 install", async () => {
+    const cwd = await fixture();
+    try {
+      await stub(cwd, "void", "1.21.1");
+      // Block fallback to the workspace's Hono when the test runner sets NODE_PATH.
+      await writeFile(join(cwd, "node_modules/hono/package.json"), JSON.stringify({ name: "hono", exports: {} }));
+      await rm(join(cwd, "node_modules/void-plugin-hono-jsx"), { recursive: true });
+      await installVoidDependencies(cwd, {
+        run: async (_, args) => {
+          expect(args).toContain("hono@^5.0.3");
+          expect(args).toContain("void-plugin-hono-jsx@^0.15.1");
+          expect(args).toContain("@ts-76/hono-markdown@^0.3.1");
+          await stub(cwd, "hono", "5.0.3");
+          await stub(cwd, "void-plugin-hono-jsx", "0.15.1");
+          await stub(cwd, "@ts-76/hono-markdown", "0.3.1");
+        },
+      });
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps existing Hono 5 and compatible Markdown packages on Void 1.21", async () => {
+    const cwd = await fixture();
+    try {
+      await stub(cwd, "void", "1.21.1");
+      await stub(cwd, "hono", "5.0.3");
+      await stub(cwd, "void-plugin-hono-jsx", "0.15.1");
+      await stub(cwd, "@ts-76/hono-markdown", "0.3.1");
+      await installVoidDependencies(cwd, {
+        run: async () => {
+          throw new Error("must not reinstall");
+        },
+      });
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
+  for (const [name, version] of [
+    ["hono", "4.13.28"],
+    ["hono", "5.0.2"],
+    ["void-plugin-hono-jsx", "0.14.0"],
+    ["@ts-76/hono-markdown", "0.3.0"],
+  ] as const) {
+    it(`rejects ${name}@${version} on Void 1.21 before installation`, async () => {
+      const cwd = await fixture();
+      try {
+        await stub(cwd, "void", "1.21.1");
+        await stub(cwd, name, version);
+        await expect(
+          installVoidDependencies(cwd, {
+            run: async () => {
+              throw new Error("must not install");
+            },
+          }),
+        ).rejects.toThrow(`Installed ${name}@${version} is incompatible`);
+      } finally {
+        await rm(cwd, { recursive: true, force: true });
+      }
+    });
+  }
+
   it("installs the shared compiler and modern adapter on Void 1.21", async () => {
     const cwd = await fixture();
     try {
@@ -116,12 +179,12 @@ describe("Void dependency installation", () => {
         }),
       ).rejects.toThrow("Update void-plugin-hono-jsx");
       await installVoidDependencies(cwd, {
-        adapter: "0.14.0",
+        adapter: "0.15.1",
         run: async (_, args) => {
-          expect(args).toContain("@ts-76/hono-markdown@^0.3.0");
-          expect(args).toContain("void-plugin-hono-jsx@0.14.0");
-          await stub(cwd, "void-plugin-hono-jsx", "0.14.0");
-          await stub(cwd, "@ts-76/hono-markdown", "0.3.0");
+          expect(args).toContain("@ts-76/hono-markdown@^0.3.1");
+          expect(args).toContain("void-plugin-hono-jsx@0.15.1");
+          await stub(cwd, "void-plugin-hono-jsx", "0.15.1");
+          await stub(cwd, "@ts-76/hono-markdown", "0.3.1");
         },
       });
     } finally {

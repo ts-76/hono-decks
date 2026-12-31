@@ -53,9 +53,17 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
     ...(previous ? previousVoidDependencies : voidDependencies),
     ...(legacyVoid ? legacyMarkdownDependencies : []),
   ];
-  for (const [id, spec] of required) {
-    if (missing(id!)) continue;
-    const version = await installedVersion(require.resolve(id!), id!);
+  const adapterRange = "^0.15.1";
+  const modernAdapter = `void-plugin-hono-jsx@${adapterRange}`;
+  const sharedCompiler = "@ts-76/hono-markdown@^0.3.1";
+  const checks = [...required];
+  if (!previous) {
+    checks.push(["@ts-76/hono-markdown", sharedCompiler, compiler]);
+    if (!options.adapter) checks.push(["void-plugin-hono-jsx", modernAdapter, "void-plugin-hono-jsx/markdown"]);
+  }
+  for (const [id, spec, entry = id] of checks) {
+    if (missing(entry!)) continue;
+    const version = await installedVersion(require.resolve(entry!), id!);
     const minimum = spec!.match(/(?:\^|>=)(\d+)\.(\d+)\.(\d+)/)!;
     if (version) {
       const value = version.match(/^(\d+)\.(\d+)\.(\d+)$/);
@@ -64,6 +72,7 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
       if (
         !current ||
         current[0] !== min[0] ||
+        (min[0] === 0 && current[1] !== min[1]) ||
         (id === "void" && previous
           ? !((current[1] === 1 && current[2]! >= 11) || (current[1] === 2 && current[2]! >= 1))
           : compare(current, min) < 0 || (id === "void" && current[1] !== 21))
@@ -75,7 +84,7 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
     }
   }
   if (!previous && !options.adapter && !missing("void-plugin-hono-jsx/markdown/compiler"))
-    throw new Error("Update void-plugin-hono-jsx to ^0.14.0 before installing on Void 1.21.");
+    throw new Error(`Update void-plugin-hono-jsx to ${adapterRange} before installing on Void 1.21.`);
   const specs = required.filter(([id]) => missing(id!)).map(([, spec]) => spec!);
   let packageDirectory = cwd;
   let hasLocalDecks = false;
@@ -99,9 +108,11 @@ export async function installVoidDependencies(cwd: string, options: VoidInstallO
       pkg.dependencies?.["hono-decks"] ?? pkg.devDependencies?.["hono-decks"] ?? JSON.parse(ownPackage).version;
     specs.push(`hono-decks@${requested}`);
   }
-  if (!previous && missing(compiler)) specs.push("@ts-76/hono-markdown@^0.3.0");
+  if (!previous && missing(compiler)) specs.push(sharedCompiler);
   if (options.adapter || missing(previous ? compiler : "void-plugin-hono-jsx/markdown")) {
-    let adapter = options.adapter ?? `void-plugin-hono-jsx@${legacyVoid ? "^0.6.0" : previous ? "^0.9.1" : "^0.14.0"}`;
+    let adapter =
+      options.adapter ??
+      (legacyVoid ? "void-plugin-hono-jsx@^0.6.0" : previous ? "void-plugin-hono-jsx@^0.9.1" : modernAdapter);
     if (/^\d+\./.test(adapter)) adapter = "void-plugin-hono-jsx@" + adapter;
     else if (modernYarn && (adapter.endsWith(".tgz") || adapter.startsWith("file:")))
       adapter = "void-plugin-hono-jsx@file:" + resolve(cwd, adapter.replace(/^file:/, ""));
