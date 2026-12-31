@@ -72,7 +72,9 @@ function initialize(root: HTMLElement) {
   if (position && viewport) viewport.append(position);
   writeProgress(0);
 
+  /** Every navigation the viewer's user makes goes through here; live-sync positions do not. */
   function sendCommand(action: string, index?: number) {
+    root.dispatchEvent(new CustomEvent("hono-decks:navigate", { bubbles: true }));
     const target = iframe?.contentWindow;
     try {
       const command = target?.__honoDecksPresentationRuntime?.command;

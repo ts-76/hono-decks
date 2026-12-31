@@ -58,7 +58,7 @@ export function renderCompiledDeckPage(input: {
   const { deck } = input;
   const document = input.document ?? { lang: "ja", head: "" };
   const nonceAttribute = documentNonceAttribute(document.nonce);
-  const warnings = renderWarnings(deck, resolveMessages(document.lang, input.messages));
+  const warnings = showsWarnings(input) ? renderWarnings(deck, resolveMessages(document.lang, input.messages)) : "";
   const htmlAttrs = input.printPreview ? ' data-hono-decks-print-preview="true"' : "";
   const bodyAttrs = [
     input.printPreview ? 'data-hono-decks-print-preview="true"' : "",
@@ -112,7 +112,7 @@ export async function renderCompiledDeckPageAsync(input: {
   const { deck } = input;
   const document = input.document ?? { lang: "ja", head: "" };
   const nonceAttribute = documentNonceAttribute(document.nonce);
-  const warnings = renderWarnings(deck, resolveMessages(document.lang, input.messages));
+  const warnings = showsWarnings(input) ? renderWarnings(deck, resolveMessages(document.lang, input.messages)) : "";
   const htmlAttrs = input.printPreview ? ' data-hono-decks-print-preview="true"' : "";
   const bodyAttrs = [
     input.printPreview ? 'data-hono-decks-print-preview="true"' : "",
@@ -262,6 +262,11 @@ export async function renderPresenterPageAsync(input: {
   ${renderPresenterScript(deck.slides.length, deck.slug, duration, document.nonce, timerMessages, messages.progressText, { plan, display: timerDisplay })}
 </body>
 </html>`;
+}
+
+/** Warnings are for authors: never printed, and hidden from the audience when `dev` is false. */
+function showsWarnings(input: { dev?: boolean; printPreview?: boolean }): boolean {
+  return !input.printPreview && input.dev !== false;
 }
 
 function renderWarnings(deck: CompiledDeck, messages: DeckMessages): string {

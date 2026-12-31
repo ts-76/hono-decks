@@ -85,6 +85,8 @@ export interface AssetRef {
 export interface CompileWarning {
   code: string;
   message: string;
+  /** What to change, when the compiler can tell. */
+  hint?: string;
   slideIndex?: number;
 }
 

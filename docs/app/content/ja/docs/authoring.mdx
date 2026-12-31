@@ -158,7 +158,7 @@ Islandには同じ名前のエクスポートが2つ必要です。`components/i
 
 ## 画像を置き、外部コンテンツを埋め込む
 
-外部URLやR2アセットの存在はコンパイル時に検証できません。この診断はコンパイル結果の`warnings`に残りますが、スライド上には表示されません。ほかの警告はスライド上に加え、`hono-decks compile`とViteの出力にもデッキとスライド番号付きで表示されます。警告があってもコンパイルは成功します。
+外部URLやR2アセットの存在はコンパイル時に検証できません。この診断はコンパイル結果の`warnings`に残りますが、スライド上には表示されません。ほかの警告は開発中のスライド上に加え、`hono-decks compile`とViteの出力にもデッキとスライド番号付きで表示されます。警告があってもコンパイルは成功します。
 
 `decks/launch/assets/`に置いた画像は`deck.mdx`からの相対パスで指定します。`youtube`、`x`、`card`、`embed`、`iframe`は専用記法を使います。
 
@@ -195,6 +195,20 @@ Viteでは対応する内容の編集時に表示とIslandの状態を維持し�
 cf のサンプルでは `build.devReload` を有効にしています。開発中は表示中のスライドと投影画面が1.2秒ごとにビルドの更新を確認し、変更があれば再読み込みします。Island の状態はリセットされます。Vite では従来のライブ更新を使います。
 
 Wranglerを直接使う場合のライブリロードはWranglerの動作に従います。CLIのファイル生成を単独で確認するときは`npx hono-decks compile`を実行します。コンパイルエラーには対象ファイルとスライド番号が表示されます。
+
+### 公開前にデッキを検査する
+
+`hono-decks check` は、すべてのデッキをメモリ上でコンパイルし、問題点を直し方のヒント付きで一覧表示します。ファイルは書き出しません。フロントマターの打ち間違い、見つからない画像や公開対象外の画像、未定義のコンポーネント、クリックに反応しない island を検出します。
+
+```text
+decks/launch/deck.mdx
+  slide 2  warning  Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]
+    Hint: Did you mean "layout"?
+
+Checked 1 deck: 0 errors, 1 warning.
+```
+
+コンパイルできないデッキがあると終了コードは 1 です。`--strict` を付けると警告でも 1 になります。`--json` はスクリプトやコーディングエージェント向けに `ok`、`decks`、`diagnostics` を出力します。コンポーネントの実行やレイアウトの計測は行いません。`createDecks({ components })` で渡したコンポーネントは未定義として報告します。
 
 ### 開発中のはみ出し警告
 

@@ -1,5 +1,6 @@
 import type { Context, Env } from "hono";
 import type { AssetRef, CompiledDeck, DeckSource } from "../deck/model";
+import { matchesAssetPath } from "../shared/path-text";
 
 export interface R2ObjectHttpMetadataLike {
   contentType?: string;
@@ -79,8 +80,7 @@ function findRoutableAsset(assets: AssetRef[], slug: string, assetPath: string):
   const normalized = stripLeadingSlashes(assetPath);
   return assets.find((asset) => {
     if (asset.type !== "local" && asset.type !== "r2") return false;
-    const suffix = `/${slug}/assets/${normalized}`;
-    return asset.publicPath.endsWith(suffix);
+    return matchesAssetPath(asset.publicPath, slug, normalized);
   });
 }
 

@@ -656,7 +656,13 @@ async function check(mode, port) {
       try {
         await writeFile(legacyPath, legacyWith([first]));
         await page.waitForFunction(
-          async () => (await (await fetch("/slides/legacy/render")).text()).includes("data-hono-decks-island"),
+          async () => {
+            // The server page can be ready before the bundle that hydrates it.
+            const [html, client] = await Promise.all(
+              ["/slides/legacy/render", "/slides/_assets/client"].map(async (path) => (await fetch(path)).text()),
+            );
+            return html.includes("data-hono-decks-island") && client.includes("data-client-counter");
+          },
           null,
           { timeout: 20000 },
         );
