@@ -6,6 +6,7 @@ import { loadDecksConfig } from "./config";
 import { formatDeckWarnings } from "../deck/warnings";
 import { checkDecks, formatDiagnostics } from "./check-decks";
 import type { CheckDecksResult } from "./check-decks";
+import { exportDecks } from "./export-decks";
 import { dirname, normalizePath } from "./path-utils";
 
 export interface RunHonoDecksCliInput {
@@ -40,6 +41,15 @@ interface CheckCommandOptions {
   strict?: boolean;
 }
 
+interface ExportCommandOptions {
+  configFile?: string;
+  out: string;
+  base?: string;
+  presenter?: boolean;
+  single?: boolean;
+  slugs: string[];
+}
+
 interface InitCommandOptions {
   configFile?: string;
   out?: string;
@@ -54,6 +64,7 @@ const USAGE = `Usage:
   hono-decks init --framework <hono|honox|void> [--config <file>] [--entry <file>] [--install [--adapter <spec>]]
   hono-decks compile [--config <file>] [--watch] [--refresh-ogp]
   hono-decks check [--config <file>] [--json] [--strict]
+  hono-decks export [slug...] [--out <dir>] [--base <path>] [--presenter | --single] [--config <file>]
 
 Commands:
   init      Create decks/config.ts, the app-owned decks/index.ts, and a sample deck.
@@ -64,10 +75,16 @@ Commands:
   compile   Compile decks to the build.outDir from the config. Alias: build.
   check     Report problems in every deck, with hints, without writing files.
             Exits 1 when a deck does not compile.
+  export    Write decks as static files. Drafts and speaker notes are left out.
+            Options passed to createDecks() in the app do not apply.
 
 Options:
-  --config <file>          Config file. init: decks/config.ts; compile, check: package metadata or hono-decks.config.ts
-  --out <file>             init: app-owned decks module. Default: decks/index.ts
+  --config <file>          Config file. init: decks/config.ts; compile, check, export: package metadata or hono-decks.config.ts
+  --out <path>             init: app-owned decks module. Default: decks/index.ts
+                           export: output directory. Default: dist-decks
+  --base <path>            export: URL prefix of the host, such as /my-repo on GitHub Pages.
+  --presenter              export: include presenter pages, which contain the speaker notes.
+  --single                 export: write one self-contained HTML file per deck.
   --json                   check: print the result as JSON.
   --strict                 check: also exit 1 on warnings.
   --framework <name>       init: integrate with an existing Vite app (hono, honox, or void).
@@ -90,6 +107,7 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
 
   if (command === "init") return runInitCommand(input, args, stdout, stderr);
   if (command === "check") return runCheckCommand(input, args, stdout, stderr);
+  if (command === "export") return runExportCommand(input, args, stdout, stderr);
   if (command !== "compile" && command !== "build") {
     stderr(`Unknown command: ${command}`);
     stderr(USAGE);
@@ -171,6 +189,46 @@ async function runCheckCommand(
   if (parsed.options.json) stdout(JSON.stringify(result, null, 2));
   else for (const line of formatDiagnostics(result)) stdout(line);
   return { exitCode: !result.ok || (parsed.options.strict && result.diagnostics.length > 0) ? 1 : 0 };
+}
+
+async function runExportCommand(
+  input: RunHonoDecksCliInput,
+  args: string[],
+  stdout: (line: string) => void,
+  stderr: (line: string) => void,
+): Promise<RunHonoDecksCliResult> {
+  const parsed = parseExportArgs(args);
+  if (parsed.help) {
+    stdout(USAGE);
+    return { exitCode: 0 };
+  }
+  if (parsed.error) {
+    stderr(parsed.error);
+    stderr(USAGE);
+    return { exitCode: 1 };
+  }
+
+  const { configFile, ...options } = parsed.options;
+  try {
+    const loaded = await loadDecksConfig({ cwd: input.cwd, configFile });
+    const result = await exportDecks({
+      ...options,
+      cwd: input.cwd,
+      root: loaded.root,
+      mountPath: loaded.config.mountPath,
+      ogpCacheFile: loaded.ogpCacheFile,
+      markdown: loaded.config.build?.markdown,
+    });
+    stdout(`Exported ${result.files.length} ${result.files.length === 1 ? "file" : "files"} to ${options.out}`);
+    if (options.presenter) stderr("warning: presenter pages include speaker notes. Do not publish them unprotected.");
+    for (const [slug, urls] of Object.entries(result.remote)) {
+      if (urls.length) stderr(`warning: ${slug} still loads ${urls.length} remote resource(s): ${urls.join(", ")}`);
+    }
+    return { exitCode: 0 };
+  } catch (error) {
+    stderr(error instanceof Error ? error.message : String(error));
+    return { exitCode: 1 };
+  }
 }
 
 async function watchAndCompile(
@@ -316,6 +374,26 @@ function parseCheckArgs(args: string[]): { options: CheckCommandOptions; error?:
       options.configFile = value;
       index += 1;
     } else return { options, error: `Unknown option: ${arg}` };
+  }
+  return { options };
+}
+
+function parseExportArgs(args: string[]): { options: ExportCommandOptions; error?: string; help?: boolean } {
+  const options: ExportCommandOptions = { out: "dist-decks", slugs: [] };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (arg === "--help" || arg === "-h") return { options, help: true };
+    if (arg === "--presenter") options.presenter = true;
+    else if (arg === "--single") options.single = true;
+    else if (arg === "--out" || arg === "--base" || arg === "--config") {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) return { options, error: `Missing value for ${arg}` };
+      if (arg === "--out") options.out = value;
+      if (arg === "--base") options.base = value;
+      if (arg === "--config") options.configFile = value;
+      index += 1;
+    } else if (arg.startsWith("-")) return { options, error: `Unknown option: ${arg}` };
+    else options.slugs.push(arg);
   }
   return { options };
 }

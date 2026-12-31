@@ -618,6 +618,21 @@ Checked 1 deck: 0 errors, 1 warning.
 
 It exits with 1 when a deck does not compile, and also on warnings with `--strict`. `--json` prints `ok`, `decks`, and `diagnostics` for scripts and coding agents. It does not run components or measure layout, and it reports components supplied through `createDecks({ components })` as undefined.
 
+## Static export
+
+`hono-decks export` renders decks to static files for hosts that do not run a Worker.
+
+~~~bash
+hono-decks export                       # every deck, to dist-decks/
+hono-decks export launch --out public   # one deck
+hono-decks export --base /my-repo       # hosted under a path, such as GitHub Pages
+hono-decks export launch --single       # one HTML file that opens without a server
+~~~
+
+The site contains the deck list, viewer, slide, presentation, print, and overview pages, plus local assets and islands. Drafts and speaker notes are left out. `--presenter` adds the presenter pages, which contain the notes, so do not publish them unprotected.
+
+`--single` embeds local assets and islands in the presentation page. Remote images, videos, and embeds still need a network connection; the command lists them. Options that the app passes to `createDecks()`, such as `components` or `style`, do not apply to exports. Existing files in the output directory are overwritten but never removed.
+
 ## Development overflow warnings
 
 In development, the active slide is checked for elements outside the 1920 × 1080 canvas and for content clipped by `overflow: hidden` or `clip`. Findings appear in a warning panel and the affected elements are outlined. Checks rerun after slide changes, resizing, image and font loading, and live updates. Add `data-hono-decks-allow-overflow` to an intentionally overflowing element to exclude its subtree. Decorative `aria-hidden="true"` subtrees are also ignored. Scrollable containers are treated as clipping boundaries; visual effects such as shadows are not measured. Production and print pages omit the checker.
