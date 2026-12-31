@@ -144,14 +144,16 @@ describe("package build metadata", () => {
     const node = await readGeneratedModuleGraph("node.js");
     const vite = await readGeneratedModuleGraph("vite.js");
 
-    expect(runtime).not.toMatch(/from "(?:@mdx-js\/mdx|esbuild|remark-mdx|remark-parse|shiki|unified)"/);
+    expect(runtime).not.toMatch(/from "(?:@mdx-js\/mdx|esbuild|pele|remark-mdx|remark-parse|shiki|unified)"/);
     expect(runtime).not.toContain("node_modules/unified/");
     expect(runtime).not.toContain("node_modules/remark-parse/");
     expect(runtime).not.toContain("node_modules/acorn-jsx/");
     expect(node).toContain('from "unified"');
     expect(node).toContain('from "remark-parse"');
     expect(node).toContain("function compileMarkdown");
-    expect(advanced).not.toMatch(/from "(?:@mdx-js\/mdx|esbuild|remark-mdx|remark-parse|shiki|unified|node:[a-z/]+)"/);
+    expect(advanced).not.toMatch(
+      /from "(?:@mdx-js\/mdx|esbuild|pele|remark-mdx|remark-parse|shiki|unified|node:[a-z/]+)"/,
+    );
     expect(advanced).not.toContain("function loadDecksConfig");
     expect(runtime).not.toContain("function decksRouter");
     expect(advanced).toContain("function decksRouter");

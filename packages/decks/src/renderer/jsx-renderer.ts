@@ -96,6 +96,15 @@ export const builtInSlideComponents = defineSlideComponents({
       ],
     });
   },
+  MermaidDiagram: (props) =>
+    jsx("figure", {
+      class: "hono-decks-diagram",
+      children: jsx("div", {
+        class: "hono-decks-diagram-canvas",
+        style: `width:${/^[\d.]+em$/.test(stringProp(props.width) ?? "") ? stringProp(props.width) : "100%"}`,
+        dangerouslySetInnerHTML: { __html: stringProp(props.svg) ?? "" },
+      }),
+    }),
   EmbedFrame: (props) => {
     const src = stringProp(props.src);
     const provider = stringProp(props.provider)?.trim().toLowerCase();

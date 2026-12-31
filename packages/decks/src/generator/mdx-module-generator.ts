@@ -28,7 +28,7 @@ import {
 import { emitModuleDecksRouter } from "./mdx/emit";
 import { resolveLinkCardMetadataByUrl } from "./mdx/ogp";
 import type { LinkCardOgpMetadata } from "./mdx/ogp";
-import { remarkCodeHighlight, remarkDeckSyntax, remarkTwoColumns } from "./mdx/syntax";
+import { remarkCodeHighlight, remarkDeckSyntax, remarkMermaid, remarkTwoColumns } from "./mdx/syntax";
 
 export type { LinkCardOgpMetadata } from "./mdx/ogp";
 
@@ -216,6 +216,7 @@ async function compileMdxModule(
             remarkDirective,
             remarkDeckSyntax({ linkCardMetadata }),
             ...(layout === "two-cols" ? [remarkTwoColumns] : []),
+            [remarkMermaid, { idPrefix: `diagram-${slideIndex + 1}` }],
             remarkCodeHighlight,
           ],
         },

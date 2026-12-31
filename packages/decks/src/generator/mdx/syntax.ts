@@ -1,5 +1,6 @@
 import { codeToHtml } from "shiki";
 import { stripEdges } from "../../shared/edge";
+import { renderMermaid } from "./mermaid";
 import type { LinkCardOgpMetadata } from "./ogp";
 
 export interface MarkdownNode {
@@ -341,6 +342,28 @@ function toYoutubeEmbedUrl(value: string): string {
   } catch {
     return value;
   }
+}
+
+/** Replaces ```mermaid blocks with drawings. `<CodeBlock lang="mermaid">` still shows the source. */
+export function remarkMermaid(options: { idPrefix: string }) {
+  return async (tree: MarkdownNode) => {
+    const blocks: MarkdownNode[] = [];
+    const collect = (node: MarkdownNode): void => {
+      if (node.type === "code" && node.lang === "mermaid") blocks.push(node);
+      else node.children?.forEach(collect);
+    };
+    collect(tree);
+    for (const [index, node] of blocks.entries()) {
+      const { svg, width } = await renderMermaid(String(node.value ?? ""), `${options.idPrefix}-${index + 1}-`);
+      node.type = "mdxJsxFlowElement";
+      node.name = "MermaidDiagram";
+      node.attributes = [mdxAttribute("svg", svg), mdxAttribute("width", width)];
+      node.children = [];
+      delete node.value;
+      delete node.lang;
+      delete node.meta;
+    }
+  };
 }
 
 async function highlightMarkdownNode(node: MarkdownNode): Promise<void> {

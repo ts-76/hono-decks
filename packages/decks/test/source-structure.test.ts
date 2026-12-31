@@ -8,7 +8,7 @@ const srcRoot = join(import.meta.dirname, "..", "src");
 const runtimeLayers = ["client", "deck", "renderer", "server", "shared", "source"];
 /** Directories that only run in Node (CLI, Vite plugin, compiler). */
 const buildLayers = ["adapters", "compiler", "generator", "node", "parser", "routing"];
-const buildOnlyPackages = /^(?:node:|@mdx-js\/|esbuild$|remark-|unified$|shiki$|@babel\/|vite$)/;
+const buildOnlyPackages = /^(?:node:|@mdx-js\/|esbuild$|remark-|unified$|shiki$|pele$|@babel\/|vite$)/;
 
 async function sourceFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
