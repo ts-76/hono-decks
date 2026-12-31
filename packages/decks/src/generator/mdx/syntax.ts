@@ -1,5 +1,15 @@
 import { codeToHtml } from "shiki";
 import { stripEdges } from "../../shared/edge";
+import {
+  codeOptionHint,
+  codeStepsTransformer,
+  lineBeyondCode,
+  parseCodeOptions,
+  parseCodeSteps,
+  splitCodeInfo,
+  type CodeStep,
+} from "./code-block";
+import { renderMermaid } from "./mermaid";
 import type { LinkCardOgpMetadata } from "./ogp";
 
 export interface MarkdownNode {
@@ -14,7 +24,16 @@ export interface MarkdownNode {
   children?: MarkdownNode[];
   data?: {
     hProperties?: Record<string, unknown>;
+    /** Parsed expression of an MDX `{…}` child. */
+    estree?: { body?: { expression?: LiteralExpression }[] } | null;
   };
+}
+
+interface LiteralExpression {
+  type: string;
+  value?: unknown;
+  expressions?: unknown[];
+  quasis?: { value: { cooked?: string | null } }[];
 }
 
 export function remarkDeckSyntax(input: { linkCardMetadata?: Map<string, LinkCardOgpMetadata> } = {}) {
@@ -45,10 +64,27 @@ export function remarkTwoColumns() {
   };
 }
 
-export function remarkCodeHighlight() {
-  return async (tree: MarkdownNode) => {
-    await highlightMarkdownNode(tree);
-  };
+export interface SyntaxWarning {
+  code: string;
+  message: string;
+  hint?: string;
+}
+
+export interface CodeHighlightContext {
+  warn(this: void, warning: SyntaxWarning): void;
+  /** Returns the code selected by a fence's `file` option. */
+  readCode(reference: string): Promise<string>;
+  /** Makes diagram IDs unique in the page, which holds every slide. */
+  slideNumber: number;
+}
+
+interface HighlightState extends CodeHighlightContext {
+  diagrams: number;
+}
+
+/** Highlights code blocks and draws ```mermaid ones. `<CodeBlock lang="mermaid">` shows the source. */
+export function remarkCodeHighlight(context: CodeHighlightContext) {
+  return (tree: MarkdownNode) => highlightMarkdownNode(tree, { ...context, diagrams: 0 });
 }
 
 function transformDeckSyntaxChildren(
@@ -343,43 +379,124 @@ function toYoutubeEmbedUrl(value: string): string {
   }
 }
 
-async function highlightMarkdownNode(node: MarkdownNode): Promise<void> {
+async function highlightMarkdownNode(node: MarkdownNode, context: HighlightState): Promise<void> {
+  const { warn } = context;
   if (node.type === "code") {
-    const code = typeof node.value === "string" ? node.value : "";
-    const lang = typeof node.lang === "string" && node.lang ? node.lang : undefined;
-    const highlightedHtml = await highlightCodeBlock(code, lang);
-
-    node.type = "mdxJsxFlowElement";
-    node.name = "CodeBlock";
-    node.attributes = [...(lang ? [mdxAttribute("lang", lang)] : []), mdxAttribute("highlightedHtml", highlightedHtml)];
-    node.children = [{ type: "text", value: code }];
+    const info = splitCodeInfo(node.lang, node.meta);
+    const { title, file, steps, unsupported } = parseCodeOptions(info.meta);
+    const lang = info.lang ?? (file && /\.([A-Za-z0-9]+)(?:#.*)?$/.exec(file)?.[1]);
+    const diagramId = `diagram-${context.slideNumber}-${(context.diagrams += 1)}-`;
+    const written = typeof node.value === "string" ? node.value : "";
+    if (file && written.trim()) throw new Error(`A code block with file="${file}" must be empty.`);
+    const code = file ? await context.readCode(file) : written;
+    for (const option of unsupported) {
+      warn({
+        code: "unsupported-code-option",
+        message: `Code block option ${option} is not supported and has no effect.`,
+        hint: codeOptionHint(option),
+      });
+    }
+    const caption = title ? [mdxAttribute("filename", title)] : [];
     delete node.value;
     delete node.lang;
     delete node.meta;
+    if (lang === "mermaid" || lang === "mmd") {
+      if (steps) {
+        warn({
+          code: "unsupported-code-option",
+          message: "Line numbers have no effect on a Mermaid diagram.",
+          hint: 'Use <CodeBlock lang="mermaid"> to show the source instead.',
+        });
+      }
+      const { svg, width } = await renderMermaid(code, diagramId);
+      const attributes = [mdxAttribute("svg", svg), mdxAttribute("width", width), ...caption];
+      Object.assign(node, mdxElement("MermaidDiagram", attributes, []));
+      return;
+    }
+    warnAboutMissingLines(steps, code, warn);
+    const highlightedHtml = await highlightCodeBlock(code, lang, steps);
+
+    const attributes = [
+      ...(lang ? [mdxAttribute("lang", lang)] : []),
+      ...caption,
+      mdxAttribute("highlightedHtml", highlightedHtml),
+    ];
+    Object.assign(node, mdxElement("CodeBlock", attributes, [{ type: "text", value: code }]));
     return;
   }
 
   if (node.type === "mdxJsxFlowElement" && node.name === "CodeBlock") {
-    const code = collectMarkdownText(node);
-    if (code.trim()) {
+    const code = codeBlockSource(node);
+    if (code?.trim()) {
       const lang = getMdxStringAttribute(node, "lang");
-      const highlightedHtml = await highlightCodeBlock(code, lang);
+      const highlight = codeBlockHighlight(node);
+      const steps = highlight ? parseCodeSteps(highlight) : undefined;
+      if (highlight && !steps) {
+        warn({
+          code: "unsupported-code-option",
+          message: `CodeBlock highlight="${highlight}" is not a list of line numbers and has no effect.`,
+          hint: 'Use highlight="2", highlight="2-3,7", or steps such as highlight="2-3|5|all".',
+        });
+      }
+      warnAboutMissingLines(steps, code, warn);
+      const highlightedHtml = await highlightCodeBlock(code, lang, steps);
       node.attributes = upsertMdxStringAttribute(node.attributes, "highlightedHtml", highlightedHtml);
     }
     return;
   }
 
   if (!Array.isArray(node.children)) return;
-  await Promise.all(node.children.map((child) => highlightMarkdownNode(child)));
+  await Promise.all(node.children.map((child) => highlightMarkdownNode(child, context)));
 }
 
-async function highlightCodeBlock(code: string, lang: string | undefined): Promise<string> {
+/**
+ * The text of `<CodeBlock>`, reading `{`…`}` and `{"…"}` children as their value.
+ * Undefined when a child is computed; the component then renders it as plain code.
+ */
+function codeBlockSource(node: MarkdownNode): string | undefined {
+  const expressions = (node.children ?? []).filter((child) => child.type === "mdxFlowExpression");
+  if (!expressions.length) return collectMarkdownText(node);
+  const parts = (node.children ?? []).map((child) => {
+    if (child.type !== "mdxFlowExpression") return collectMarkdownText(child);
+    const expression = child.data?.estree?.body?.[0]?.expression;
+    if (typeof expression?.value === "string") return expression.value;
+    if (expression?.type !== "TemplateLiteral" || expression.expressions?.length) return undefined;
+    return expression.quasis?.[0]?.value.cooked ?? undefined;
+  });
+  return parts.includes(undefined) ? undefined : parts.join("").replace(/^\n|\n$/g, "");
+}
+
+/** `highlight="2-3"` or a literal expression such as `highlight={2}`. */
+function codeBlockHighlight(node: MarkdownNode): string | undefined {
+  const attributes = Array.isArray(node.attributes) ? node.attributes : [];
+  const value = attributes.find((item) => item.type === "mdxJsxAttribute" && item.name === "highlight")?.value;
+  if (typeof value === "string") return value;
+  const expression = value && typeof value === "object" && "value" in value ? value.value : undefined;
+  return typeof expression === "string" ? expression.trim().replace(/^(["'`])(.*)\1$/, "$2") : undefined;
+}
+
+function warnAboutMissingLines(
+  steps: CodeStep[] | undefined,
+  code: string,
+  warn: (warning: SyntaxWarning) => void,
+): void {
+  const line = steps && lineBeyondCode(steps, code);
+  if (!line) return;
+  const count = code.split("\n").length;
+  warn({
+    code: "code-line-out-of-range",
+    message: `A code block highlights line ${line}, but it has ${count} ${count === 1 ? "line" : "lines"}.`,
+  });
+}
+
+async function highlightCodeBlock(code: string, lang: string | undefined, steps?: CodeStep[]): Promise<string> {
   const language = lang && /^[A-Za-z0-9_#+.-]+$/.test(lang) ? lang : "text";
+  const options = { theme: "github-dark", transformers: steps ? [codeStepsTransformer(steps)] : [] };
   try {
-    return await codeToHtml(code, { lang: language, theme: "github-dark" });
+    return await codeToHtml(code, { ...options, lang: language });
   } catch (error) {
     if (language === "text") throw error;
-    return codeToHtml(code, { lang: "text", theme: "github-dark" });
+    return codeToHtml(code, { ...options, lang: "text" });
   }
 }
 

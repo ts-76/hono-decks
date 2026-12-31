@@ -110,6 +110,48 @@ describe("honoDecks Vite plugin", () => {
     }
   });
 
+  it("recompiles when a file shown in a code block changes, appears, or is fixed", async () => {
+    const cwd = await createFixture();
+    const plugin = honoDecks();
+    const watcher = new FakeWatcher();
+    const httpServer = new FakeHttpServer();
+    const errors: string[] = [];
+    let compilations = 0;
+    try {
+      await writeFile(join(cwd, "server.ts"), "const version = 1;");
+      const deck = join(cwd, "decks", "code.mdx");
+      await writeFile(deck, '# Code\n\n```ts file="/server.ts"\n```');
+      await (plugin.configResolved as Function)({
+        root: cwd,
+        command: "serve",
+        logger: { info: () => compilations++, warn() {}, error: (message: string) => errors.push(message) },
+      });
+      (plugin.configureServer as Function)({
+        watcher,
+        httpServer,
+        middlewares: { use() {} },
+        environments: {},
+        ws: { send() {} },
+        restart: async () => {},
+      });
+      expect(watcher.added).toContain(join(cwd, "server.ts"));
+
+      await writeFile(deck, '# Code\n\n```ts file="/later.ts"\n```');
+      watcher.emit("change", deck);
+      await waitFor(() => errors.length === 1);
+      expect(errors[0]).toContain('Code file "later.ts" was not found.');
+      expect(watcher.added).toContain(join(cwd, "later.ts"));
+
+      await writeFile(join(cwd, "later.ts"), "const version = 2;");
+      watcher.emit("add", join(cwd, "later.ts"));
+      await waitFor(() => compilations === 2);
+      expect(watcher.added).not.toContain(join(cwd, "server.ts"));
+    } finally {
+      httpServer.close();
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("compiles before Vite starts and recompiles deck changes through Vite's watcher", async () => {
     const cwd = await createFixture();
     const watcher = new FakeWatcher();

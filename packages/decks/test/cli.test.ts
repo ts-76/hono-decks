@@ -366,6 +366,37 @@ title: Broken
     }
   });
 
+  it("recompiles when a file shown in a code block changes", async () => {
+    const cwd = await createFixture();
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const controller = new AbortController();
+    const slide = () => readFile(join(cwd, "src", "generated", "decks", "closing", "slide-0.js"), "utf8");
+    try {
+      await mkdir(join(cwd, "app"));
+      await writeFile(join(cwd, "app", "server.ts"), "const version = 1\n", "utf8");
+      await writeFile(join(cwd, "decks", "closing.mdx"), '# Code\n\n```ts file="/app/server.ts"\n```', "utf8");
+      const running = runHonoDecksCli({
+        argv: ["compile", "--watch"],
+        cwd,
+        signal: controller.signal,
+        stdout: (line) => stdout.push(line),
+        stderr: (line) => stderr.push(line),
+      });
+      await waitFor(() => stdout.some((line) => line.startsWith("Watching ")));
+      await rm(join(cwd, "app", "server.ts"));
+      await waitFor(() => stderr.some((line) => line.includes('Code file "app/server.ts" was not found.')));
+      await writeFile(join(cwd, "app", "server.ts"), "const version = 2\n", "utf8");
+      await waitFor(() => stdout.filter((line) => line.startsWith("Compiled ")).length >= 2);
+      expect(await slide()).toContain("const version = 2");
+      controller.abort();
+      expect((await running).exitCode).toBe(0);
+    } finally {
+      controller.abort();
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("prints help", async () => {
     const stdout: string[] = [];
 

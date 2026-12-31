@@ -1,6 +1,6 @@
 import { existsSync, watch } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { compileDecks } from "./index";
 import { loadDecksConfig } from "./config";
 import { formatDeckWarnings } from "../deck/warnings";
@@ -125,8 +125,10 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
     return { exitCode: 1 };
   }
 
+  let codeFiles = new Set<string>();
   const compile = async (): Promise<{ root: string; configPath: string }> => {
     const loaded = await loadDecksConfig({ cwd: input.cwd, configFile: parsed.options.configFile });
+    const loadedCodeFiles = new Set<string>();
     const manifest = await compileDecks({
       cwd: input.cwd,
       root: loaded.root,
@@ -136,7 +138,13 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
       markdown: loaded.config.build?.markdown,
       devReload: loaded.config.build?.devReload,
       refreshOgp: parsed.options.refreshOgp,
+      onCodeFile: (path) => {
+        loadedCodeFiles.add(path);
+        // A failed compile keeps the earlier files, so fixing any of them compiles again.
+        codeFiles.add(path);
+      },
     });
+    codeFiles = loadedCodeFiles;
     stdout(`Compiled ${manifest.decks.length} decks to ${loaded.outDir}`);
     for (const line of formatDeckWarnings(manifest.decks)) stderr(`warning: ${line}`);
     return { root: loaded.root, configPath: loaded.path };
@@ -146,7 +154,14 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
     const initial = await compile();
     if (!parsed.options.watch) return { exitCode: 0 };
     stdout(`Watching ${initial.root} and ${relative(input.cwd, initial.configPath)}`);
-    await watchAndCompile({ ...input, root: initial.root, configPath: initial.configPath, compile, stderr });
+    await watchAndCompile({
+      ...input,
+      root: initial.root,
+      configPath: initial.configPath,
+      compile,
+      codeFiles: () => codeFiles,
+      stderr,
+    });
     return { exitCode: 0 };
   } catch (error) {
     stderr(error instanceof Error ? error.message : String(error));
@@ -236,6 +251,8 @@ async function watchAndCompile(
     root: string;
     configPath: string;
     compile(): Promise<{ root: string; configPath: string }>;
+    /** Files outside the deck root that code blocks load. */
+    codeFiles(): Set<string>;
     stderr(line: string): void;
   },
 ): Promise<void> {
@@ -245,6 +262,28 @@ async function watchAndCompile(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let compiling = false;
   let queued = false;
+  const codeWatchers = new Map<string, { close(): void }>();
+  const watchCodeFiles = () => {
+    const files = input.codeFiles();
+    for (const [path, watcher] of codeWatchers) {
+      if (files.has(path)) continue;
+      watcher.close();
+      codeWatchers.delete(path);
+    }
+    for (const path of files) {
+      if (codeWatchers.has(path) || path.startsWith(`${watchedRoot}/`)) continue;
+      // Watch the directory: editors often replace a file, which ends a watch on the file itself.
+      const directory = dirname(join(input.cwd, path));
+      if (!existsSync(directory)) continue;
+      const name = basename(path);
+      codeWatchers.set(
+        path,
+        watchFileSystem(directory, { recursive: false }, (_event, changed) => {
+          if (!changed || String(changed) === name) schedule();
+        }),
+      );
+    }
+  };
   const run = async () => {
     if (compiling) {
       queued = true;
@@ -261,6 +300,7 @@ async function watchAndCompile(
     } catch (error) {
       input.stderr(error instanceof Error ? error.message : String(error));
     } finally {
+      watchCodeFiles();
       compiling = false;
       if (queued) {
         queued = false;
@@ -274,6 +314,7 @@ async function watchAndCompile(
   };
   deckWatcher = watchFileSystem(join(input.cwd, watchedRoot), { recursive: true }, schedule);
   const configWatcher = watchFileSystem(input.configPath, { recursive: false }, schedule);
+  watchCodeFiles();
 
   await new Promise<void>((resolve) => {
     if (input.signal?.aborted) return resolve();
@@ -282,6 +323,7 @@ async function watchAndCompile(
   if (timer) clearTimeout(timer);
   deckWatcher.close();
   configWatcher.close();
+  for (const watcher of codeWatchers.values()) watcher.close();
 }
 
 async function runInitCommand(

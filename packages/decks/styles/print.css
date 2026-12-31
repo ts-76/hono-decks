@@ -98,6 +98,9 @@
     transform: none;
     filter: none;
   }
+  body[data-hono-decks-print-preview] [data-hono-decks-code-steps] .line {
+    opacity: 1;
+  }
 }
 @page {
   size: A4 portrait;
@@ -175,6 +178,9 @@
     opacity: 1;
     transform: none;
     filter: none;
+  }
+  [data-hono-decks-code-steps] .line {
+    opacity: 1;
   }
 }
 @media print {
