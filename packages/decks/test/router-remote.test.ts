@@ -1,7 +1,9 @@
+import { runInNewContext } from "node:vm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
 import { manifestDeckSource } from "../src/source/manifest-source";
 import { decksRouter, type DeckRemoteOptions } from "../src/server/router";
+import { renderRemoteScript } from "../src/server/remote/ui";
 import { deck } from "./support/router-fixtures";
 
 function app(remote?: DeckRemoteOptions) {
@@ -92,6 +94,36 @@ describe("remote socket route", () => {
     expect(
       (await app({ namespace: () => namespace, authorize: () => false }).request("/slides/deck1/remote")).status,
     ).toBe(403);
+  });
+
+  it("stops following when the viewer navigates, not on particular keys", () => {
+    const listeners = new Map<string, (event?: object) => void>();
+    let toggleFollow = () => {};
+    const attributes = new Map<string, string>();
+    const source = renderRemoteScript("viewer");
+    const toggle = {
+      textContent: "",
+      setAttribute: (name: string, value: string) => attributes.set(name, value),
+      addEventListener: (_type: string, listener: () => void) => (toggleFollow = listener),
+    };
+    runInNewContext(source.slice(source.indexOf(">") + 1, source.lastIndexOf("</script>")), {
+      URL,
+      WebSocket: class {},
+      location: { href: "https://slides.example/slides/a", pathname: "/slides/a", search: "", protocol: "https:" },
+      document: {
+        querySelector: (selector: string) => (selector === "[data-remote-follow]" ? toggle : null),
+        querySelectorAll: () => [],
+        addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+      },
+      setTimeout,
+    });
+    expect(attributes.get("aria-pressed")).toBe("true");
+    // Enter or Space on the toggle must not also count as navigation.
+    expect(listeners.has("keydown")).toBe(false);
+    listeners.get("hono-decks:navigate")!();
+    expect(attributes.get("aria-pressed")).toBe("false");
+    toggleFollow();
+    expect(attributes.get("aria-pressed")).toBe("true");
   });
 
   it("shows a QR code for the remote page on the presenter page, rewritable by the app", async () => {

@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
 import { jsx } from "hono/jsx/jsx-runtime";
 import {
@@ -11,6 +12,8 @@ import {
 import { builtInSlideComponents } from "../src/renderer/jsx-renderer";
 import type { CompiledDeck } from "../src/deck/model";
 import { compileMarkdown } from "../src/compiler/compiler";
+import { decksRouter } from "../src/server/router";
+import { manifestDeckSource } from "../src/source/manifest-source";
 
 const deck = {
   slug: "deck1",
@@ -288,6 +291,27 @@ describe("compiled deck rendering", () => {
     expect(html).not.toContain("/edit");
   });
 
+  it("shows warnings to authors but not to the audience or in print", async () => {
+    const shown = (html: string) => html.includes('<aside class="hono-decks-warnings"');
+    const input = { deck, mountPath: "/decks" };
+    expect(shown(renderCompiledDeckPage({ ...input, dev: true }))).toBe(true);
+    expect(shown(renderCompiledDeckPage({ ...input, dev: false }))).toBe(false);
+    expect(shown(renderCompiledDeckPage({ ...input, dev: true, printPreview: true }))).toBe(false);
+
+    for (const [dev, path, expected] of [
+      [true, "render", true],
+      [true, "presentation", true],
+      [true, "print", false],
+      [false, "render", false],
+      [false, "presentation", false],
+      [false, "print", false],
+    ] as const) {
+      const app = new Hono().route("/decks", decksRouter({ source: manifestDeckSource({ decks: [deck] }), dev }));
+      const html = await (await app.request(`/decks/${deck.slug}/${path}`)).text();
+      expect(shown(html), `${path} dev=${dev}`).toBe(expected);
+    }
+  });
+
   it("keeps external asset diagnostics out of pages without hiding other warnings", async () => {
     const compiled = await compileMarkdown({
       slug: "external",
@@ -308,7 +332,7 @@ describe("compiled deck rendering", () => {
         ...compiled,
         warnings: [...compiled.warnings, { code: "test-warning", message: "Other warning" }],
       };
-      const mixedHtml = await render({ deck: mixed, mountPath: "/decks", printPreview: true });
+      const mixedHtml = await render({ deck: mixed, mountPath: "/decks" });
       expect(mixedHtml).toContain(
         '<aside class="hono-decks-warnings" tabindex="0" aria-label="スライドの警告"><p>Other warning</p></aside>',
       );

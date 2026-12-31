@@ -1,3 +1,6 @@
 minimumReleaseAge: 4320
+# hono-decks is released from this repository, so its new versions need no waiting period.
+minimumReleaseAgeExclude:
+  - hono-decks
 blockExoticSubdeps: true
 ignoreScripts: true
