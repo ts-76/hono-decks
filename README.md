@@ -240,6 +240,18 @@ decks/product/
 - `components/index.tsx`: server components
 - `components/client/index.tsx`: island components hydrated in the browser
 
+An island needs the same export name in both files. In `components/index.tsx`, export an object with `client: true` and the server-rendered `component`:
+
+```tsx
+// components/index.tsx
+import type { SlideComponentProps } from "hono-decks";
+
+export const Counter = {
+  client: true,
+  component: (props: SlideComponentProps) => <button type="button">{Number(props.initial ?? 0)}</button>,
+};
+```
+
 ## Extending the default styles
 
 hono-decks keeps its default look in two cascade layers, `@layer hono-decks.base` (tokens, page defaults, slide typography) and `@layer hono-decks.components` (built-in components, viewer, presenter, and overview chrome). Every selector in them is wrapped in `:where()`, so it has zero specificity. Any unlayered rule overrides the defaults without `!important` or longer selectors: your `theme.css`, CSS emitted by deck components, the router `style` option, `viewer.style`, or host page styles.

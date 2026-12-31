@@ -1,6 +1,7 @@
 import { presenter, presentation } from "./style-bundle.js";
 import { epochNow, formatClock, formatTalkTime, resolveTimerDisplay, talkPace, talkPlan } from "../shared/talk-time";
 import { escapeHtml } from "../shared/html";
+import { navigationCommand } from "../shared/navigation-keys";
 import type { TalkTimerDisplay } from "../deck/model";
 import { enMessages } from "../shared/messages";
 import { parseDuration } from "../deck/duration";
@@ -15,6 +16,7 @@ import {
   type DeckMessages,
 } from "../shared/messages";
 import type { CompiledDeck } from "../deck/model";
+import { visibleWarnings } from "../deck/warnings";
 import { localizedSlideComponents, type SlideComponentInput, type SlideComponentRegistry } from "./jsx-renderer";
 import { renderCompiledDeck, renderCompiledDeckAsync, renderCompiledSlideAsync } from "./compiled-render";
 import { renderControlIconHtml } from "./control-icons";
@@ -263,9 +265,9 @@ export async function renderPresenterPageAsync(input: {
 }
 
 function renderWarnings(deck: CompiledDeck, messages: DeckMessages): string {
-  const visibleWarnings = deck.warnings.filter((warning) => warning.code !== "external-asset-unverified");
-  return visibleWarnings.length
-    ? `<aside class="hono-decks-warnings" tabindex="0" aria-label="${escapeHtml(messages.warnings)}">${visibleWarnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}</aside>`
+  const warnings = visibleWarnings(deck);
+  return warnings.length
+    ? `<aside class="hono-decks-warnings" tabindex="0" aria-label="${escapeHtml(messages.warnings)}">${warnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}</aside>`
     : "";
 }
 
@@ -458,8 +460,8 @@ function renderPresenterScript(
     window.history.replaceState(null, "", url);
   }
 
-  function sendCommand(action) {
-    const message = { type: "hono-decks:command", action };
+  function sendCommand(action, index) {
+    const message = { type: "hono-decks:command", action, index };
     frame?.contentWindow?.postMessage(message, window.location.origin);
     if (projectionWindow?.closed) projectionWindow = null;
     projectionWindow?.postMessage(message, window.location.origin);
@@ -500,6 +502,24 @@ function renderPresenterScript(
   });
   document.querySelectorAll("[data-action='openProjection']").forEach((button) => {
     button.addEventListener("click", () => openProjection(button));
+  });
+
+  const navigationCommand = ${navigationCommand.toString()};
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.shiftKey && event.key !== " ") return;
+    const target = event.target;
+    if (target instanceof HTMLElement) {
+      if (target.isContentEditable || target.closest("input:not([type=checkbox]),textarea,select,[role=textbox]")) return;
+      // Space activates the focused control. Other keys still navigate after a button was clicked.
+      if (event.key === " " && target.closest("button,a[href],input,summary,[role=button]")) return;
+    }
+    const navigation = navigationCommand(event.key, event.shiftKey);
+    if (!navigation) return;
+    event.preventDefault();
+    if (navigation === "first") sendCommand("goTo", 0);
+    else if (navigation === "last") sendCommand("goTo", ${Math.max(slideCount - 1, 0)});
+    else sendCommand(navigation);
   });
 
   window.addEventListener("message", (event) => {

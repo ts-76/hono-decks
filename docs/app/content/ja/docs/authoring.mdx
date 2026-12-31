@@ -140,7 +140,17 @@ title: Interactive slide
 
 `components/client/index.tsx`はクリックや状態管理が必要な部品だけに使います。クライアント用コードは自動生成されるため、通常は配信用ルートを追加する必要はありません。
 
-<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter() {\n  const [count, setCount] = useState(0)\n  return <button onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
+Islandには同じ名前のエクスポートが2つ必要です。`components/index.tsx`では、`client: true`と、最初のHTMLを描画する`component`を持つオブジェクトをエクスポートします。
+
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/index.tsx\nimport type { SlideComponentProps } from \"hono-decks\"\n\nexport const Counter = {\n  client: true,\n  component(props: SlideComponentProps) {\n    return <button type=\"button\">Count: {Number(props.initial ?? 0)}</button>\n  },\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
+
+`components/client/index.tsx`では、ブラウザで動かす実装をエクスポートします。
+
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const [count, setCount] = useState(initial)\n  return <button type=\"button\" onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
+
+<CodeBlock filename={"MDX"} language={"mdx"} code={"<Counter initial={3} />"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
+
+`client: true`がないと、ボタンは表示されますがクリックに反応しません。`components/index.tsx`にエクスポートがないと、タグが未定義になりスライドを描画できません。propsにはJSONに変換できる値だけを渡せます。
 
 </section>
 
@@ -148,7 +158,7 @@ title: Interactive slide
 
 ## 画像を置き、外部コンテンツを埋め込む
 
-外部URLやR2アセットの存在はコンパイル時に検証できません。この診断はコンパイル結果の`warnings`に残りますが、スライド上には表示されません。ほかの警告は引き続き表示されます。
+外部URLやR2アセットの存在はコンパイル時に検証できません。この診断はコンパイル結果の`warnings`に残りますが、スライド上には表示されません。ほかの警告はスライド上に加え、`hono-decks compile`とViteの出力にもデッキとスライド番号付きで表示されます。警告があってもコンパイルは成功します。
 
 `decks/launch/assets/`に置いた画像は`deck.mdx`からの相対パスで指定します。`youtube`、`x`、`card`、`embed`、`iframe`は専用記法を使います。
 
