@@ -407,7 +407,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain("let stepCount = 0");
     expect(html).toContain("function fireSchedule(slide)");
     expect(html).toContain('fire.getAttribute("data-fire-at")');
-    expect(html).toContain("stepCount: Math.max(0, ...entries.map(({ position }) => position))");
+    expect(html).toContain("stepCount: Math.max(0, ...lastSteps)");
     expect(html).toContain("const visible = position <= stepIndex");
     expect(html).not.toContain("function fireOrder");
     expect(html).toContain("function readInitialState()");

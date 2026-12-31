@@ -53,6 +53,9 @@ body {
     filter: var(--fire-filter);
     transition-delay: var(--fire-duration), 0s, 0s, 0s;
   }
+  [data-hono-decks-code-steps] .line {
+    transition: opacity 0.2s ease;
+  }
   body:not([data-overview-mode]) .hono-decks-deck {
     position: relative;
   }
@@ -103,9 +106,14 @@ body {
   body[data-overview-mode] .slide {
     cursor: pointer;
   }
+  /* Without clicks there is no "current" step, so stepped code stays readable. */
+  body[data-overview-mode] [data-hono-decks-code-steps] .line {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .slide[data-active-transition],
+  [data-hono-decks-code-steps] .line,
   [data-hono-decks-fire],
   [data-hono-decks-fire][data-fire-hidden] {
     transition: none;

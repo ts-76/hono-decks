@@ -21,7 +21,7 @@ notes: |
   # Code verification
 </div>
 
-```ts
+```tsx {1|3-5|all} title="labels.tsx"
 const view = <Slide title="Hello" />
 
 export function labels(items: Array<{ id: string }>) {
@@ -53,3 +53,39 @@ app.get("/", (c) => c.text("ok"))
   <span>highlight</span>
   <span>build-time Shiki</span>
 </div>
+
+---
+title: Code from a file
+layout: code
+notes: |
+  動いているアプリのソースから、regionで囲んだ部分を読み込んでいる。
+  アプリを直せば、スライドのコードも変わる。
+---
+
+<div class="code-heading compact">
+  <p>Always current</p>
+  ## Code from the app itself
+</div>
+
+```ts file="../../src/index.ts#robots" {1-4|5} title="src/index.ts"
+```
+
+---
+title: Mermaid diagram
+layout: code
+notes: |
+  図はビルド時にSVGへ変換される。ブラウザは図を描くためのスクリプトを読み込まない。
+---
+
+<div class="code-heading compact">
+  <p>Drawn at build time</p>
+  ## Mermaid diagram
+</div>
+
+```mermaid
+flowchart TD
+  A[Write MDX] --> B{Check}
+  B -->|Problems| A
+  B -->|OK| C[Compile]
+  C --> D[Serve from a Worker]
+```

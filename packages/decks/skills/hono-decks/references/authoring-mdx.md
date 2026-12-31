@@ -90,6 +90,31 @@ export const metrics = ["42% faster", "3 fewer steps"]
 {metrics.map((metric) => <Badge label={metric} />)}
 ```
 
+## Code blocks and diagrams
+
+Options after the fence language work in `.mdx` decks:
+
+~~~mdx
+```ts {1|3-5|all} title="server.ts"
+…
+```
+
+```ts file="/src/server.ts#routes" {2}
+```
+
+```mermaid title="Publishing"
+flowchart LR
+  A[Write] --> B[Compile]
+```
+~~~
+
+- `{2-3,7}` tones down the other lines. `|` separates steps that advance together with fires in source order; `all` restores the whole block.
+- `title` shows a caption.
+- `file` loads existing code, so leave the block empty. `./` is relative to the deck, `/` is the project root. `#name` selects a `// #region name` … `// #endregion` block and `#L10-L20` selects lines. Line numbers in `{…}` count from the first line shown. Prefer a region over copying code that exists in the project.
+- `mermaid` blocks become SVG at build time. Keep labels short enough for the slide, and use `<CodeBlock lang="mermaid">` to show the source.
+
+`hono-decks check` reports options without an effect, missing lines, files, or regions, and diagram syntax errors.
+
 ## Markdown adapter and islands
 
 `.md` decks require a configured Markdown adapter. Void init configures it; Hono and HonoX default to MDX. For Hono Markdown, a `<script>` may contain relative default TSX/JSX imports marked `with { island: "load" }` (also `visible`, `idle`, or `media:(query)`). Imported island tags accept literal string and boolean props, not JSX expressions or children; arbitrary script code is unsupported. Do not substitute MDX component-registry or expression syntax into `.md`. See the package README for setup and examples.
@@ -113,7 +138,7 @@ notes: |
 ## Built-in components
 
 - `<Hero>`: `title`, `subtitle` or `description`, `eyebrow`, `image` or `src`, and `featured`
-- `<CodeBlock>`: `lang`, `filename` or `title`, and `highlight`
+- `<CodeBlock>`: `lang`, `filename` or `title`, and `highlight` (`2`, `2-3,7`, or steps such as `2-3|5|all`)
 - `<EmbedFrame>`: iframe with sandbox, fallback, and print behavior
 - `<SocialEmbed>`, `<TweetEmbed>`, and `<LinkCard>`: social and link surfaces
 - `<Fire>`: explicit reveal wrapper; prefer the Markdown directive for ordinary prose
