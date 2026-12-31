@@ -142,11 +142,11 @@ export default defineMiddleware(async (c, next) => {
       },
       {
         path: `decks/${sampleSlug}/Counter.tsx`,
-        content: `import { useState } from "hono/jsx";
+        content: `import { signal } from "hono/jsx/signal";
 
 export default function Counter() {
-  const [count, setCount] = useState(0);
-  return <button type="button" onClick={() => setCount(count + 1)}>Count: {count}</button>;
+  const count = signal(0);
+  return <button type="button" onClick={() => count.value++}>Count: {count}</button>;
 }
 `,
       },

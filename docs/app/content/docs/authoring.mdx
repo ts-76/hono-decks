@@ -201,7 +201,7 @@ An island needs two exports with the same name. In `components/index.tsx`, expor
 
 In `components/client/index.tsx`, export the browser version.
 
-<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const [count, setCount] = useState(initial)\n  return <button type=\"button\" onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { signal } from \"hono/jsx/signal\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const count = signal(initial)\n  return <button type=\"button\" onClick={() => count.value++}>\n    Count: {count}\n  </button>\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
 
 <CodeBlock filename={"MDX"} language={"mdx"} code={"<Counter initial={3} />"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
 

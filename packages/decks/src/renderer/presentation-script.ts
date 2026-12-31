@@ -314,16 +314,49 @@ export function renderPresentationScript(nonce?: string): string {
   }
 
   const listeners = new Set();
-  function getSnapshot() { return { index, stepIndex, stepCount, slideCount: slides.length }; }
+  let playbackTimer = null;
+  function atEnd() {
+    return index >= slides.length - 1 && stepIndex >= stepCount;
+  }
+  function getSnapshot() {
+    return {
+      index, stepIndex, stepCount, slideCount: slides.length,
+      title: slides[index]?.getAttribute("aria-label") ?? "",
+      isPlaying: playbackTimer !== null,
+    };
+  }
+  function notify() {
+    for (const listener of listeners) listener();
+  }
+  function pause() {
+    if (playbackTimer === null) return;
+    window.clearInterval(playbackTimer);
+    playbackTimer = null;
+    notify();
+  }
+  function play(intervalMs = 5000) {
+    if (!Number.isSafeInteger(intervalMs) || intervalMs < 1000 || intervalMs > 2147483647) return;
+    if (atEnd() || document.hidden || document.body.hasAttribute("data-overview-mode")) return;
+    if (playbackTimer !== null) window.clearInterval(playbackTimer);
+    playbackTimer = window.setInterval(() => {
+      if (document.hidden || atEnd()) return pause();
+      if (!isTransitioning) next();
+    }, intervalMs);
+    notify();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  window.addEventListener("pagehide", pause);
   function subscribe(listener) {
     listeners.add(listener);
     return () => listeners.delete(listener);
   }
   function publishState() {
-    const state = { type: "hono-decks:state", ...getSnapshot() };
+    // Only pagination crosses the frame boundary. Titles and playback stay local.
+    const state = { type: "hono-decks:state", index, stepIndex, stepCount, slideCount: slides.length };
     writePaginationState();
     prepareNextSlide();
-    for (const listener of listeners) listener();
+    if (atEnd() && playbackTimer !== null) pause();
+    else notify();
     if (window.parent !== window) window.parent.postMessage(state, "*");
     if (window.opener && window.opener !== window) window.opener.postMessage(state, window.location.origin);
   }
@@ -543,8 +576,7 @@ ${motionScript}
   }
 
   function next() {
-    const isAtDeckEnd = index >= slides.length - 1 && stepIndex >= stepCount;
-    if (isAtDeckEnd) return;
+    if (atEnd()) return;
     if (isTransitioning) {
       queueNavigation(index + 1, 0);
       return;
@@ -597,6 +629,7 @@ ${motionScript}
   }
 
   function handleCommand(action, commandIndex, commandStepIndex) {
+    if (["previous", "next", "goTo", "overview"].includes(action)) pause();
     if (action === "previous") previous();
     if (action === "next") next();
     if (action === "goTo" && Number.isInteger(commandIndex)) {
@@ -656,6 +689,7 @@ ${motionScript}
   }
 
   function refresh() {
+    pause();
     preparedImages = new WeakMap();
     preparedSlides = new WeakSet();
     backgroundImages.clear();
@@ -735,7 +769,7 @@ ${motionScript}
     handleCommand(message.action, message.index, message.stepIndex);
   });
 
-  window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe };
+  window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe, play, pause };
 
   window.addEventListener("resize", fitDeck);
   if (typeof ResizeObserver !== "undefined" && stage instanceof HTMLElement) {

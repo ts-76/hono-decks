@@ -90,14 +90,24 @@ for (const [framework, devPort, productionPort] of [
       join(dir, "../index.tsx"),
       "export const Controls={client:true,component:()=> <span>Controls</span>};",
     );
-    await writeFile(join(app, "decks/controls/deck.mdx"), "# First\n\n<Controls />\n\n---\n\n# Second\n\n<Controls />");
+    await writeFile(
+      join(app, "decks/controls/deck.mdx"),
+      "# First\n\n<Controls />\n\n---\n\n# Second\n\n<Controls />\n\n<Fire>Reveal</Fire>",
+    );
     await writeFile(
       join(dir, "index.tsx"),
       `/** @jsxImportSource hono/jsx/dom */
 import {useDeck} from "hono-decks/client";
 export function Controls(){
  const deck=useDeck();
- return <button data-preview-controls onClick={()=>deck.isLast.value?deck.goTo(1):deck.next()}>{deck.page.value}/{deck.count.value}</button>
+ return <div data-preview-controls>
+  <span data-position>{deck.page}/{deck.count} {deck.title} {deck.progress} step {deck.step}</span>
+  <button data-prev disabled={deck.isFirst} onClick={deck.prev}>Previous</button>
+  <button data-next disabled={deck.isLast} onClick={deck.next}>Next</button>
+  <button data-play disabled={deck.isPlaying} onClick={()=>deck.play(1000)}>Play</button>
+  <button data-pause onClick={deck.pause}>Pause</button>
+  <button data-restart onClick={()=>deck.goTo(1)}>Restart</button>
+ </div>
 }`,
     );
     const runtime = join(app, "src/decks.ts");
@@ -236,9 +246,20 @@ export default function Counter() {
           await page.goto(origin + `${mountPath}/controls/render`);
           const controls = (index) =>
             page.locator(`section[data-slide-index="${index}"][data-slide-state="active"] [data-preview-controls]`);
-          await controls(0).filter({ hasText: "1/2" }).click({ timeout: 6000 });
-          await controls(1).filter({ hasText: "2/2" }).click({ timeout: 6000 });
-          await controls(0).filter({ hasText: "1/2" }).waitFor({ timeout: 6000 });
+          const expectPosition = (index, text) =>
+            controls(index).locator("[data-position]").filter({ hasText: text }).waitFor({ timeout: 6000 });
+          await expectPosition(0, "1/2 First 0.5 step 0");
+          assert.ok(await controls(0).locator("[data-prev]").isDisabled());
+          await controls(0).locator("[data-next]").click();
+          await expectPosition(1, "2/2 Second 1 step 0");
+          assert.ok(await controls(1).locator("[data-next]").isEnabled());
+          await controls(1).locator("[data-play]").click();
+          await controls(1).locator("[data-play]:disabled").waitFor({ timeout: 6000 });
+          await expectPosition(1, "2/2 Second 1 step 1");
+          await controls(1).locator("[data-next]:disabled").waitFor({ timeout: 6000 });
+          assert.ok(await controls(1).locator("[data-play]").isEnabled());
+          await controls(1).locator("[data-restart]").click();
+          await expectPosition(0, "1/2 First 0.5 step 0");
         }
         await page.goto(origin + `${mountPath}/welcome/render`);
         assert.match(await page.textContent("body"), /Edit decks\/welcome\/deck.mdx/);

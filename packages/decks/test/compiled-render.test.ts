@@ -419,7 +419,7 @@ describe("compiled deck rendering", () => {
     expect(html).toContain('handleCommand("previous")');
     expect(html).toContain("handleCommand(message.action, message.index, message.stepIndex)");
     expect(html).toContain(
-      "window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe }",
+      "window.__honoDecksPresentationRuntime = { command: handleCommand, refresh, getSnapshot, subscribe, play, pause }",
     );
     expect(html).toContain("let previousIndex = 0");
     expect(html).toContain("let isTransitioning = false");
@@ -440,7 +440,9 @@ describe("compiled deck rendering", () => {
     expect(html).toContain("document.startViewTransition");
     expect(html).toContain("queueNavigation(targetIndex, nextStepIndex)");
     expect(html).toContain("drainPendingNavigation()");
-    expect(html).toContain('const state = { type: "hono-decks:state", ...getSnapshot() }');
+    expect(html).toContain(
+      'const state = { type: "hono-decks:state", index, stepIndex, stepCount, slideCount: slides.length }',
+    );
     expect(html).toContain('window.parent.postMessage(state, "*")');
     expect(html).toContain("window.opener.postMessage(state, window.location.origin)");
     expect(html).toContain("function next()");
@@ -452,8 +454,8 @@ describe("compiled deck rendering", () => {
     expect(html).toContain('handleCommand(deltaX < 0 ? "next" : "previous")');
     expect(html).toContain('document.addEventListener("touchstart", handleTouchStart, { passive: true })');
     expect(html).toContain('document.addEventListener("touchend", handleTouchEnd, { passive: true })');
-    expect(html).toContain("const isAtDeckEnd = index >= slides.length - 1 && stepIndex >= stepCount");
-    expect(html).toContain("if (isAtDeckEnd) return");
+    expect(html).toContain("return index >= slides.length - 1 && stepIndex >= stepCount");
+    expect(html).toContain("if (atEnd()) return");
     expect(html).toContain("if (stepIndex < stepCount)");
     expect(html).toContain("updateFires(stepIndex + 1)");
     expect(html).toContain("show(index + 1, 0)");

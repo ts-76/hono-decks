@@ -49,6 +49,10 @@ function presentation({ prefetch = false, saveData = false } = {}) {
     slides[1]!.images.push(images[0]!);
     slides[2]!.images.push(images[1]!);
   }
+  slides[0]!.setAttribute("aria-label", "Opening");
+  const timers = new Map<number, () => void>();
+  let timerId = 0;
+  let hidden = false;
   const listeners = new Map<string, (event: object) => void>();
   const body = new Element();
   const location = { href: "https://slides.example/render", search: "", origin: "https://slides.example" };
@@ -60,15 +64,27 @@ function presentation({ prefetch = false, saveData = false } = {}) {
         location.href = url.href;
       },
     },
+    setInterval(callback: () => void, delay: number) {
+      expect(delay).toBeGreaterThanOrEqual(1000);
+      timers.set(++timerId, callback);
+      return timerId;
+    },
+    clearInterval(id: number) {
+      timers.delete(id);
+    },
     addEventListener() {},
   };
-  window.parent = window;
+  const postMessage = vi.fn();
+  window.parent = { postMessage };
   runInNewContext(renderPresentationScript().replace(/^<script>\s*|\s*<\/script>$/gi, ""), {
     window,
     URL,
     URLSearchParams,
     HTMLElement: Element,
     document: {
+      get hidden() {
+        return hidden;
+      },
       body,
       querySelector: () => null,
       querySelectorAll: (selector: string) => (selector === ".slide" ? slides : []),
@@ -81,8 +97,28 @@ function presentation({ prefetch = false, saveData = false } = {}) {
       return idle.length;
     },
   });
+  const runtime = (
+    window as typeof window & {
+      __honoDecksPresentationRuntime: {
+        play(intervalMs?: number): void;
+        pause(): void;
+        getSnapshot(): { title: string; isPlaying: boolean };
+        subscribe(fn: () => void): () => void;
+      };
+    }
+  ).__honoDecksPresentationRuntime;
   return {
-    key(key: string, overrides: object = {}) {
+    runtime,
+    postMessage,
+    timers,
+    tick: () => {
+      for (const callback of timers.values()) callback();
+    },
+    hide: () => {
+      hidden = true;
+      listeners.get("visibilitychange")!({});
+    },
+    key: (key: string, overrides: object = {}) => {
       const preventDefault = vi.fn();
       listeners.get("keydown")!({ key, target: body, preventDefault, ...overrides });
       return preventDefault;
@@ -94,6 +130,56 @@ function presentation({ prefetch = false, saveData = false } = {}) {
     slide: () => new URL(location.href).searchParams.get("slide"),
   };
 }
+
+describe("presentation playback", () => {
+  it("shares one timer per deck, stops at the end and keeps slide titles out of frame messages", () => {
+    const { runtime, timers, tick, postMessage } = presentation();
+    const other = presentation();
+    const changed = vi.fn();
+    const unsubscribe = runtime.subscribe(changed);
+    expect(runtime.getSnapshot()).toMatchObject({ title: "Opening", isPlaying: false });
+    expect(postMessage.mock.calls[0]![0]).toEqual({
+      type: "hono-decks:state",
+      index: 0,
+      slideCount: 3,
+      stepIndex: 0,
+      stepCount: 0,
+    });
+    for (const delay of [NaN, 0, 999, 1000.5, 2 ** 31]) runtime.play(delay);
+    expect(timers.size).toBe(0);
+    runtime.play();
+    expect(changed).toHaveBeenCalledOnce();
+    runtime.play(2000);
+    expect(timers.size).toBe(1);
+    tick();
+    expect(runtime.getSnapshot()).toMatchObject({ index: 1, title: "", isPlaying: true });
+    expect(other.runtime.getSnapshot()).toMatchObject({ index: 0, isPlaying: false });
+    unsubscribe();
+    changed.mockClear();
+    tick();
+    expect(runtime.getSnapshot()).toMatchObject({ index: 2, isPlaying: false });
+    runtime.play();
+    expect(timers.size).toBe(0);
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("stops on pause, manual navigation and backgrounding", () => {
+    const { runtime, key, hide, timers, tick, slide } = presentation();
+    runtime.play();
+    runtime.pause();
+    tick();
+    expect(slide()).toBe("1");
+    runtime.play();
+    key("ArrowRight");
+    expect(runtime.getSnapshot().isPlaying).toBe(false);
+    runtime.play();
+    hide();
+    runtime.play();
+    expect(timers.size).toBe(0);
+    tick();
+    expect(slide()).toBe("2");
+  });
+});
 
 describe("presentation keyboard navigation", () => {
   it("advances with arrow and space keys and prevents native scrolling", () => {

@@ -230,11 +230,11 @@ export const Counter = {
 };
 
 // components/client/index.tsx
-import { useState } from "hono/jsx/dom";
+import { signal } from "hono/jsx/signal";
 
 export function Counter({ initial = 0 }: { initial?: number }) {
-  const [count, setCount] = useState(initial);
-  return <button type="button" onClick={() => setCount(count + 1)}>{count}</button>;
+  const count = signal(initial);
+  return <button type="button" onClick={() => count.value++}>{count}</button>;
 }
 ```
 

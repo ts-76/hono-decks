@@ -603,7 +603,7 @@ describe("sample Worker app", () => {
     expect(js).toContain("function MotionMeter");
     expect(js).toMatch(/Counter__sample_[a-z0-9]+/);
     expect(js).toMatch(/MotionMeter__motion_[a-z0-9]+/);
-    expect(js).toContain("useState");
+    expect(js).toContain("signal(");
     expect(js).toContain("data-sample-counter-button");
     expect(js).toContain("data-motion-meter-button");
     expect(js).toContain("onClick");

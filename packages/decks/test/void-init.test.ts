@@ -71,6 +71,7 @@ export default defineConfig(async ({ command }) => ({
         'c.req.path.startsWith(mount + "/")',
       );
       expect(await readFile(join(cwd, "decks/welcome/deck.md"), "utf8")).toContain("# Welcome");
+      expect(await readFile(join(cwd, "decks/welcome/Counter.tsx"), "utf8")).toContain("hono/jsx/signal");
       const vite = await readFile(join(cwd, "vite.config.ts"), "utf8");
       expect((await runHonoDecksCli(input)).exitCode).toBe(1);
       expect(await readFile(join(cwd, "vite.config.ts"), "utf8")).toBe(vite);
