@@ -194,18 +194,22 @@ function structure(
   options: { failHydrate?: boolean; removeEntry?: boolean; unsupportedAdapter?: boolean } = {},
 ) {
   let listener: (() => Promise<void>) | undefined;
+  let attributeReads = 0;
   function makeIsland(label: string) {
     let mounted = false;
     return {
       label,
       hasAttribute: (name: string) =>
         name === "data-hono-decks-island" || (name === "data-hono-decks-live-mounted" && mounted),
-      getAttribute: (name: string) =>
-        name === "data-hono-decks-island"
+      getAttribute(name: string) {
+        attributeReads++;
+        return name === "data-hono-decks-island"
           ? "Counter"
           : name === "data-hono-decks-props"
             ? JSON.stringify({ label })
-            : null,
+            : null;
+      },
+      setAttribute: vi.fn(),
       closest: () => null,
       replaceWith: vi.fn(),
       mount: () => {
@@ -281,10 +285,69 @@ function structure(
   if (!options.unsupportedAdapter) window.__honoDecksLive!.registerHydrator(hydrate);
   const disposers = oldIslands.map(() => vi.fn());
   oldIslands.forEach((element, index) => window.__honoDecksLive!.register(element, vi.fn(), disposers[index]!));
-  return { update: () => listener!(), oldIslands, newIslands, oldDeck, hydrate, disposers, refresh, reload };
+  return {
+    update: () => listener!(),
+    oldIslands,
+    newIslands,
+    oldDeck,
+    hydrate,
+    disposers,
+    refresh,
+    reload,
+    attributeReads: () => attributeReads,
+  };
 }
 
 describe("live island structure", () => {
+  it("reads attributes linearly when editing one of many counters", async () => {
+    async function edit(size: number) {
+      const labels = Array.from({ length: size }, (_, i) => String(i));
+      const test = structure(labels, ["edited", ...labels.slice(1)]);
+      await test.update();
+      expect(test.reload).not.toHaveBeenCalled();
+      expect(test.refresh).toHaveBeenCalledOnce();
+      expect(test.newIslands[0]!.replaceWith).toHaveBeenCalledWith(test.oldIslands[0]);
+      expect(test.oldIslands[0]!.setAttribute).toHaveBeenCalledWith("data-hono-decks-props", '{"label":"edited"}');
+      return test.attributeReads();
+    }
+    // Allow fixed overhead while catching a return to scanning both lists for every key.
+    expect(await edit(200)).toBeLessThan(5 * (await edit(50)));
+  });
+
+  it("retains identical counters in place while moving distinct siblings", async () => {
+    const test = structure(["A", "B", "A", "C"], ["A", "C", "A", "B"]);
+    await test.update();
+    expect(test.reload).not.toHaveBeenCalled();
+    for (const [i, original] of [0, 3, 2, 1].entries()) {
+      expect(test.newIslands[i]!.replaceWith).toHaveBeenCalledWith(test.oldIslands[original]);
+    }
+  });
+
+  it("keeps interleaved duplicate groups in document order", async () => {
+    const labels = ["A", "B", "A", "B"];
+    const test = structure(labels, labels);
+    await test.update();
+    expect(test.reload).not.toHaveBeenCalled();
+    for (const [index, item] of test.newIslands.entries()) {
+      expect(item.replaceWith).toHaveBeenCalledWith(test.oldIslands[index]);
+      if (index > 0) expect(test.newIslands[index - 1]!.replaceWith).toHaveBeenCalledBefore(item.replaceWith);
+    }
+  });
+
+  it.each([
+    { before: ["A", "A", "B"], after: ["A", "A", "C"] },
+    { before: ["A", "A", "B"], after: ["A", "B", "A"] },
+    { before: ["A", "A", "B"], after: ["B"] },
+    { before: ["B"], after: ["B", "A", "A"] },
+  ])("rejects ambiguous duplicates before applying any edits: %o", async ({ before, after }) => {
+    const test = structure(before, after);
+    await test.update();
+    expect(test.reload).toHaveBeenCalledOnce();
+    expect(test.oldDeck.replaceChildren).not.toHaveBeenCalled();
+    for (const dispose of test.disposers) expect(dispose).not.toHaveBeenCalled();
+    for (const item of test.newIslands) expect(item.replaceWith).not.toHaveBeenCalled();
+  });
+
   it("matches reordered instances and initializes a new one without remounting existing instances", async () => {
     const test = structure(["A", "B"], ["B", "A", "C"]);
     await test.update();

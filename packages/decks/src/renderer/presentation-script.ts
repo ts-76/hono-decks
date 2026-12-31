@@ -91,15 +91,17 @@ export function renderLiveReloadScript(eventsPath: string, nonce?: string): stri
     if (newItems.length && !nextScript) throw new Error("New islands require a client entry");
     if (!needsEntry && previousClient !== nextClient) throw new Error("Client code changed");
 
-    const duplicateKeys = new Set([...oldItems, ...newItems].map((item) => signature(item.element, false)));
-    for (const key of duplicateKeys) {
-      const before = oldItems.filter((item) => signature(item.element, false) === key);
-      const after = newItems.filter((item) => signature(item.element, false) === key);
-      if (before.length <= 1 && after.length <= 1) continue;
-      if (before.length !== after.length || before.some((item, index) =>
-        item.slideIndex !== after[index].slideIndex || item.position !== after[index].position))
-        throw new Error("Ambiguous duplicate islands");
+    function indexBySignature(items, includeProps) {
+      const groups = new Map();
+      for (const item of items) {
+        const key = signature(item.element, false, includeProps);
+        const group = groups.get(key);
+        if (group) group.push(item);
+        else groups.set(key, [item]);
+      }
+      return groups;
     }
+    const samePosition = (a, b) => a.slideIndex === b.slideIndex && a.position === b.position;
     const pairs = [];
     const remainingOld = new Set(oldItems);
     const remainingNew = new Set(newItems);
@@ -108,32 +110,36 @@ export function renderLiveReloadScript(eventsPath: string, nonce?: string): stri
       remainingNew.delete(newItem);
       pairs.push([oldItem, newItem]);
     }
-    // Exact matches can move between slides. Match only unique instances so
-    // duplicate islands cannot accidentally inherit each other's state.
-    for (const oldItem of oldItems) {
-      const key = signature(oldItem.element, false);
-      const oldMatches = Array.from(remainingOld).filter((item) => signature(item.element, false) === key);
-      const newMatches = Array.from(remainingNew).filter((item) => signature(item.element, false) === key);
-      if (oldMatches.length === 1 && newMatches.length === 1) pair(oldItem, newMatches[0]);
+    // Only unique exact matches may move. Keep duplicates in the type index
+    // until after prop matching so a sibling cannot inherit ambiguous state.
+    const oldExact = indexBySignature(oldItems, true);
+    const newExact = indexBySignature(newItems, true);
+    const duplicates = new Map();
+    for (const key of new Set([...oldExact.keys(), ...newExact.keys()])) {
+      const before = oldExact.get(key) ?? [];
+      const after = newExact.get(key) ?? [];
+      if (before.length <= 1 && after.length <= 1) {
+        if (before.length && after.length) pair(before[0], after[0]);
+        continue;
+      }
+      if (before.length !== after.length || before.some((item, i) => !samePosition(item, after[i])))
+        throw new Error("Ambiguous duplicate islands");
+      before.forEach((item, i) => duplicates.set(item, after[i]));
     }
-    // Changed props can be reconciled if there is only one island of that type.
-    for (const oldItem of Array.from(remainingOld)) {
-      const key = signature(oldItem.element, false, false);
-      const oldMatches = Array.from(remainingOld).filter((item) => signature(item.element, false, false) === key);
-      const newMatches = Array.from(remainingNew).filter((item) => signature(item.element, false, false) === key);
-      if (oldMatches.length === 1 && newMatches.length === 1 &&
-          oldItem.slideIndex === newMatches[0].slideIndex && oldItem.position === newMatches[0].position)
-        pair(oldItem, newMatches[0]);
+    const oldTypes = indexBySignature(remainingOld, false);
+    const newTypes = indexBySignature(remainingNew, false);
+    for (const [key, before] of oldTypes) {
+      const after = newTypes.get(key);
+      if (before.length === 1 && after?.length === 1 && samePosition(before[0], after[0]))
+        pair(before[0], after[0]);
     }
-    // Existing duplicate instances remain safe only when their positions and
-    // identity attributes are unchanged; ambiguous structural edits reload.
-    for (const oldItem of Array.from(remainingOld)) {
-      const newItem = Array.from(remainingNew).find((item) => item.slideIndex === oldItem.slideIndex && item.position === oldItem.position);
-      if (newItem && signature(oldItem.element, false) === signature(newItem.element, false)) pair(oldItem, newItem);
+    // Preserve document order for interleaved groups with context changes.
+    for (const item of remainingOld) {
+      const match = duplicates.get(item);
+      if (match) pair(item, match);
     }
-    for (const oldItem of remainingOld) {
-      const key = signature(oldItem.element, false, false);
-      if (Array.from(remainingNew).some((item) => signature(item.element, false, false) === key))
+    for (const [key, before] of oldTypes) {
+      if (before.some(item => remainingOld.has(item)) && newTypes.get(key)?.some(item => remainingNew.has(item)))
         throw new Error("Ambiguous island identity");
     }
     const removals = [];
