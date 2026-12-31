@@ -105,13 +105,13 @@ npm run dev
 npm run build
 ```
 
-新規導入では `void-plugin-hono-jsx@^0.14.0` と `@ts-76/hono-markdown@^0.3.0` を使用します。
-Void 1.2.1 のアプリでは 0.9 系アダプターを維持します。
+この先行版を Void 1.21.1 で使うには、Hono `^5.0.3` が必要です。新規導入では `void-plugin-hono-jsx@^0.15.1` と `@ts-76/hono-markdown@^0.3.1` を使用します。
+Hono 4 を使う既存の Void 1.1 / 1.2 アプリでは、安定版の `hono-decks@latest` を使ってください。
 `--install` を省略する場合は、Markdown 用の任意 peer も必要です：
 `yaml@^2.9.1 shiki@^4.5.0 @shikijs/transformers@^4.5.0`。
 
-新しい導入では `@ts-76/hono-markdown` 0.2.1以降がパーサー2パッケージを自動導入します。利用者側で `markdown-exit`・`markdown-it-container` を追加する必要はありません。既存Void 1.1用の0.6アダプターでは従来のpeer依存をinitが補完します。
-動作確認した組み合わせは Node >=24.22.1 <25、Void 1.21.1、Vite 8.4.6、Hono 4.13.28 です。既存のVoid 1.1.11アプリでは互換性のある0.6アダプターを維持し、未導入の場合も0.6を選択します。0.9.1では[Void／Cloudflare依存の既知リスク](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md)が残ります。
+`@ts-76/hono-markdown` がパーサーを自動でインストールするため、`markdown-exit` と `markdown-it-container` を手動で追加する必要はありません。
+動作確認した組み合わせは Node >=24.22.1 <25、Void 1.21.1、Vite 8.4.6、Hono 5.0.6 です。旧アダプター 0.9.1 には[Void／Cloudflare依存の既知リスク](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md)が残ります。
 
 `--install` は npm／pnpm／Yarn／Bun を packageManager または lockfile から判定し、
 不足する依存だけを追加します。互換性のない既存バージョンは自動更新せずエラーにします。
@@ -573,7 +573,7 @@ export default defineDecksConfig({
 
 このブリッジは共通の `@ts-76/hono-markdown` を利用します。共通パッケージはVoid・Viteに依存しません。
 
-新しい導入では `@ts-76/hono-markdown` 0.2.1以降がパーサー2パッケージを自動導入します。利用者側で `markdown-exit`・`markdown-it-container` を追加する必要はありません。既存Void 1.1用の0.6アダプターでは従来のpeer依存をinitが補完します。
+`@ts-76/hono-markdown` がパーサーを自動でインストールするため、`markdown-exit` と `markdown-it-container` を手動で追加する必要はありません。
 
 このアダプターを選ぶ場合はコンパイラー用peer dependenciesも導入します。
 既存の `markdown: "void"` は、既に導入したVoidアダプターの公開コンパイラーAPIでも引き続き動作します。

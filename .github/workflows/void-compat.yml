@@ -3,9 +3,8 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "27 3 * * 1"
-  # The Void adapter packages do not support Hono 5 yet, which next requires.
   pull_request:
-    branches: [main]
+    branches: [main, next]
     paths:
       - ".github/workflows/void-compat.yml"
       - "packages/decks/src/**"

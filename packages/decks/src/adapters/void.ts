@@ -2,7 +2,7 @@
 export const voidDependencies = [
   ["void", "void@>=1.21.1 <1.22.0"],
   ["vite", "vite@^8.4.2"],
-  ["hono", "hono@^4.13.26"],
+  ["hono", "hono@^5.0.3"],
   ["yaml", "yaml@^2.9.1"],
   ["shiki", "shiki@^4.5.0"],
   ["@shikijs/transformers", "@shikijs/transformers@^4.5.0"],

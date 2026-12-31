@@ -1,19 +1,20 @@
 # Void Hono Markdown consumer
 
 This standalone fixture uses real package tarballs. It is not a workspace member.
-The default run tests Void 1.21.1 and the published 0.14 adapter with the shared compiler.
-Set `VOID_LEGACY=true` for Void 1.1.11 and adapter 0.6. Verification never publishes packages.
+The next preview tests Void 1.21.1 with Hono 5.0.6, `void-plugin-hono-jsx@^0.15.1`
+and `@ts-76/hono-markdown@^0.3.1`. Verification never publishes packages.
+Use the main branch for legacy Void 1.1 and 1.2 hosts that require Hono 4.
 
 From the hono-decks repository, after building hono-decks:
 
 ```sh
-node scripts/verify-void-markdown.mjs
+CONSUMER_PACKAGE_MANAGER=npm node scripts/verify-void-markdown.mjs
 ```
 
 The verifier installs the hono-decks tarball and the fixture's pinned dependencies into a
 temporary directory, runs `init --framework void --install`, verifies the generated
-adapter and compiler dependencies, then cold `pnpm run build`
-and cold `pnpm run dev` without a preceding compile, and checks dev/preview in Chromium.
+adapter and compiler dependencies, then cold `npm run build`
+and cold `npm run dev` without a preceding compile, and checks dev/preview in Chromium.
 It starts with missing Markdown dependencies, verifies automatic installation, and tests all four island policies, independent state, context, CSS, and component edits. It also runs separate CLI failure/rollback checks. A non-root Vite asset base
 checks development-client loading and reloads. Changing an imported mount-path
 settings file during dev switches Markdown and MDX routes and their asset URLs,
@@ -21,16 +22,14 @@ then restores the mount before preview.
 It retains that consumer and its evidence.json for inspection. Install Chromium
 with Playwright if it is not already available. This does not deploy to Cloudflare.
 
-To test a legacy Void 1.2 adapter instead, set
-`VOID_HONO_PACKAGE=/absolute/path/to/void-plugin-hono-jsx.tgz`; the verifier then
-passes `--adapter <tarball>` explicitly.
+The default package manager without the environment variable is pnpm. Its
+minimum release age also applies to newly published adapters and compilers.
 
-For manual authoring, copy this fixture to an empty directory and install the
-local package tarballs with `pnpm add /path/decks.tgz /path/adapter.tgz`.
-Run `pnpm exec hono-decks init --framework void`, then `pnpm run dev` and open
-`/slides/welcome` or `/slides/demo`. `pnpm run build` also generates slides.
-No package script edits or manual compilation are needed. Vite uses in-memory
-modules through `virtual:hono-decks`; no generated source directory is created.
+For manual authoring, copy the fixture to an empty directory. Set the host
+versions to Void 1.21.1 and Hono 5.0.6 before installing the local hono-decks tarball.
+Run `pnpm exec hono-decks init --framework void --install`, then `pnpm run dev` and open
+`/decks/welcome` or `/decks/demo`. The verifier changes the mount to `/slides`.
+No package script edits or manual compilation are needed.
 
 ## Build and runtime ownership
 

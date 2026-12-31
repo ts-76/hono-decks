@@ -37,7 +37,7 @@ if (packageManager === "npm") {
   await rm(join(app, "pnpm-workspace.yaml"));
 }
 if (modern) {
-  Object.assign(initialPackage.dependencies, { void: "1.21.1", hono: "4.13.28", vite: "8.4.6" });
+  Object.assign(initialPackage.dependencies, { void: "1.21.1", hono: "5.0.6", vite: "8.4.6" });
 }
 if (adapter) initialPackage.dependencies.void = "1.2.1";
 for (const name of ["markdown-exit", "yaml", "markdown-it-container", "@shikijs/transformers"])
@@ -48,11 +48,6 @@ if (packageManager === "pnpm" && process.env.HONO_MARKDOWN_PACKAGE) {
     `  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
   );
 }
-if (modern && packageManager === "pnpm")
-  await appendFile(
-    join(app, "pnpm-workspace.yaml"),
-    "\nminimumReleaseAgeExclude:\n  - 'void-plugin-hono-jsx@0.14.0'\n",
-  );
 await writeFile(join(app, "package.json"), JSON.stringify(initialPackage, null, 2) + "\n");
 try {
   run(
