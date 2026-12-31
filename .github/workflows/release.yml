@@ -93,7 +93,12 @@ jobs:
           package-manager-cache: false
       - name: Publish release
         if: steps.baseline.outputs.ready == 'true'
-        run: pnpm run release
+        # Start Node directly, as CI does. pnpm is a Vite+ shim here and would run
+        # the coordinator on the pinned Node 24.22.1.
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          node scripts/verify-release-baseline.mjs
+          node node_modules/semantic-release/bin/semantic-release.js
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: true

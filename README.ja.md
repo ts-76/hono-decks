@@ -394,13 +394,13 @@ vp run smoke:browser-run
 
 credentialed validationを繰り返し実行する場合は、protectedな`browser-run-smoke` environmentに`HONO_DECKS_BROWSER_RUN_ORIGIN` variableと`HONO_DECKS_BROWSER_RUN_TOKEN` secretを設定し、`main`だけを対象にして`Browser Run smoke` workflowを手動起動してください。このworkflowは実際の`/export.pdf` routeを呼び、返却されたPDFをartifactとして保存します。local browserのinstallや実行は行いません。
 
-次のコマンドブロックはmerge後にGitHub Actionsが実行する確認とrelease commandを示したものです。`pnpm run release`はmerge前のbrowser/PDF手動gateには含めません。
+次のコマンドブロックはmerge後にGitHub Actionsが実行する確認とrelease commandを示したものです。release commandはmerge前のbrowser/PDF手動gateには含めません。
 
 ```bash
 vp install --frozen-lockfile
 vp run verify
 vp run smoke:package:compat
-pnpm run release
+node node_modules/semantic-release/bin/semantic-release.js
 ```
 
 新しい基準を作る場合は、`packages/decks/package.json` のversionを先に公開し、同じcommitへ対応するannotated tagを付けます。`npm publish` には npm account のloginと2FAが必要です。npmの `hono-decks` package settingsでは、GitHub ActionsのTrusted Publisherを次の内容で登録します。
