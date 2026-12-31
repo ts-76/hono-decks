@@ -97,18 +97,18 @@ bd close <id>         # Complete work
 
 ## Build & Test
 
-Requires Bun 1.3 and Node.js 24.22.1 (the CI baseline) (the Vite+ managed Node from `vp env` works).
+Requires pnpm 12.21.0 and Node.js 24.22.1 (the CI baseline) (the Vite+ managed Node from `vp env` works).
 
 ```bash
-bun install                                 # one install; the CLI bin works before the first build
-bun run --cwd packages/decks test           # unit tests against src (no build needed)
-bun run --cwd packages/decks typecheck      # tsc against src
-bun run --cwd examples/basic test           # an example (compiles its decks first)
-bun run check                               # full gate: build, generate, lint+fmt, typecheck, tests, dist tests, builds
-bun run format                              # apply formatting (enforced by `vp check`)
+vp install                                 # one install; the CLI bin works before the first build
+vp -C packages/decks run test           # unit tests against src (no build needed)
+vp -C packages/decks run typecheck      # tsc against src
+vp -C examples/basic run test           # an example (compiles its decks first)
+vp run verify                               # full gate: build, generate, lint+fmt, typecheck, tests, dist tests, builds
+vp fmt                              # apply formatting (enforced by `vp check`)
 ```
 
-`bun run check` builds the package once, compiles the CLI examples (`bun run generate`), then runs every workspace's typecheck and tests in parallel. `*.dist.test.ts` files inspect the published build and run only through `bun run --cwd packages/decks test:dist`.
+`vp run verify` builds the package once, compiles the CLI examples (`vp run generate`), then runs every workspace's typecheck and tests in parallel. `*.dist.test.ts` files inspect the published build and run only through `vp -C packages/decks run test:dist`.
 
 ## Architecture Overview
 

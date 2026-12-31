@@ -112,7 +112,7 @@ Register more specific application routes before the mounted deck router.
 
 ## Presenter policy
 
-Presenter view can contain notes and previews. Enable it intentionally:
+Presenter view can contain notes and previews. Enable it intentionally. `presenter.enabled` also decides whether `/:slug/render` carries hidden notes in production, so do not rely only on middleware for the presenter path:
 
 ```ts
 import { createDecks } from "#decks";

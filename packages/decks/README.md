@@ -105,13 +105,12 @@ npm run dev
 npm run build
 ~~~
 
-This integration requires an adapter with the `/markdown/compiler` and
-`/markdown/client` exports. New installations default to `void-plugin-hono-jsx@^0.9.1`;
-`--install` preserves an already installed compatible adapter. Without `--install`, also install the optional Markdown peers:
+New installs use `void-plugin-hono-jsx@^0.14.0` and `@ts-76/hono-markdown@^0.3.0`.
+Void 1.2.1 apps keep the 0.9 adapter. Without `--install`, also install these Markdown peers
 `yaml@^2.9.1 shiki@^4.5.0 @shikijs/transformers@^4.5.0`.
 
 With `@ts-76/hono-markdown` 0.2.1 or newer, parser dependencies are installed automatically. Do not add `markdown-exit` or `markdown-it-container` to new apps. Existing Void 1.1 apps using adapter 0.6 retain automatic installation of its legacy parser peers.
-The verified host versions are Void 1.2.1, Vite 8.3.4, and Hono 4.13.16 on Node >=24.22.1 <25. Existing Void 1.1.11 apps keep their compatible 0.6 adapter; if it is missing, init selects 0.6 rather than forcing a host upgrade. Adapter 0.9.1 retains the documented [Void/Cloudflare dependency risks](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md).
+The verified host versions are Void 1.21.1, Vite 8.4.6, and Hono 4.13.28 on Node >=24.22.1 <25. Existing Void 1.1.11 apps keep their compatible 0.6 adapter; if it is missing, init selects 0.6 rather than forcing a host upgrade. Adapter 0.9.1 retains the documented [Void/Cloudflare dependency risks](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md).
 
 `--install` selects npm/pnpm/Yarn/Bun from packageManager or lockfiles and installs
 missing dependencies. Incompatible installed versions require an explicit update;
@@ -405,6 +404,18 @@ decks/product/
 
 <code>components/index.tsx</code> contains server-side JSX components. <code>components/client/index.tsx</code> contains components hydrated in the browser. <code>theme.css</code> applies only to that deck. Without a theme, slides use a white background and dark text. Customize `--hono-decks-background` and `--hono-decks-color` together in `theme.css`. Use `px` or `rem` within the fixed 1920 × 1080 canvas; viewport units change the composition when browser zoom changes. Local images are detected during compilation and rewritten to public URLs based on the mount path and deck slug.
 
+An island needs the same export name in both files. In `components/index.tsx`, export an object with `client: true` and the server-rendered `component`:
+
+~~~tsx
+// components/index.tsx
+import type { SlideComponentProps } from "hono-decks";
+
+export const Counter = {
+  client: true,
+  component: (props: SlideComponentProps) => <button type="button">{Number(props.initial ?? 0)}</button>,
+};
+~~~
+
 ## Extending the default styles
 
 hono-decks keeps its default look in two cascade layers, `@layer hono-decks.base` (tokens, page defaults, slide typography) and `@layer hono-decks.components` (built-in components, viewer, presenter, and overview chrome). Every selector in them is wrapped in `:where()`, so it has zero specificity. Any unlayered rule overrides the defaults without `!important` or longer selectors: your `theme.css`, CSS emitted by deck components, the router `style` option, `viewer.style`, or host page styles.
@@ -536,7 +547,7 @@ At this level, the application owns the mount path, source policy, and option me
 ## Void Hono Markdown
 
 Set `build.markdown: "void"` in `hono-decks.config.ts` to opt into `.md` decks
-alongside MDX. This requires `void-plugin-hono-jsx@^0.9.1` with its standalone compiler and client exports.
+alongside MDX. This requires `void-plugin-hono-jsx@^0.14.0` and `@ts-76/hono-markdown@^0.3.0`.
 See the [Void consumer fixture](https://github.com/ts-76/hono-decks/tree/main/fixtures/void-markdown)
 for package verification, Void middleware hosting, supported syntax and limitations.
 

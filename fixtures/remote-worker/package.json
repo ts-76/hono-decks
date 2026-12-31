@@ -1,1 +1,9 @@
-{"name":"hono-decks-remote-local-fixture","private":true,"type":"module","dependencies":{"hono":"4.13.16"}}
+{
+  "name": "hono-decks-remote-local-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "hono": "5.0.6"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

@@ -3,6 +3,7 @@ import { realpath } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { mergeConfig, type Plugin, type ResolvedConfig, type UserConfigExport, type ViteDevServer } from "vite";
 import { transform } from "esbuild";
+import { formatDeckWarnings } from "./deck/warnings";
 import { compileDeckModules } from "./node/compile-decks";
 import { publishGeneratedFiles } from "./node/file-transaction";
 import { dirname } from "./node/path-utils";
@@ -75,6 +76,7 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
     deckRoot = resolve(projectRoot, loaded.root);
     await syncWatchedPaths();
     resolvedConfig?.logger.info(`[hono-decks] Compiled ${compiled.result.decks.length} decks as virtual modules`);
+    for (const line of formatDeckWarnings(compiled.result.decks)) resolvedConfig?.logger.warn(`[hono-decks] ${line}`);
   };
 
   const compile = async (fatal: boolean): Promise<void> => {

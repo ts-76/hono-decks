@@ -89,6 +89,6 @@ export async function compileStaticMarkdown() { return { code: "export default f
         decks: [{ slug: "one", sourcePath: "decks/one.md", kind: "single-file", assetPaths: [] }],
         readText: async () => "# One",
       }),
-    ).rejects.toThrow("public /markdown/compiler API");
+    ).rejects.toThrow("@ts-76/hono-markdown/compiler");
   });
 });

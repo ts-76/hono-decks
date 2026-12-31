@@ -1,19 +1,24 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdtemp, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const adapter = process.env.VOID_HONO_PACKAGE;
-const packageManager = process.env.CONSUMER_PACKAGE_MANAGER ?? "npm";
+const modern = !adapter && process.env.VOID_LEGACY !== "true";
+const packageManager = process.env.CONSUMER_PACKAGE_MANAGER ?? "pnpm";
 assert.ok(["npm", "pnpm"].includes(packageManager));
 // Omit VOID_HONO_PACKAGE to verify the default public adapter selected by init.
 const root = await mkdtemp(join(tmpdir(), "hono-decks-void-markdown-"));
 const app = join(root, "app");
-await cp(join(repo, "fixtures/void-markdown"), app, { recursive: true });
+await cp(join(repo, "fixtures/void-markdown"), app, {
+  recursive: true,
+  filter: (path) =>
+    !["node_modules", "dist", ".void", ".wrangler", ".cloudflare", ".hono-decks"].includes(basename(path)),
+});
 const run = (command, args, cwd = app) =>
   execFileSync(command, args, {
     cwd,
@@ -26,15 +31,28 @@ const packed = JSON.parse(
 );
 console.log(`Consumer: ${app}`);
 const initialPackage = JSON.parse(await readFile(join(app, "package.json"), "utf8"));
+if (packageManager === "npm") {
+  delete initialPackage.packageManager;
+  await rm(join(app, "pnpm-lock.yaml"));
+  await rm(join(app, "pnpm-workspace.yaml"));
+}
+if (modern) {
+  Object.assign(initialPackage.dependencies, { void: "1.21.1", hono: "4.13.28", vite: "8.4.6" });
+}
 if (adapter) initialPackage.dependencies.void = "1.2.1";
 for (const name of ["markdown-exit", "yaml", "markdown-it-container", "@shikijs/transformers"])
   delete initialPackage.dependencies[name];
 if (packageManager === "pnpm" && process.env.HONO_MARKDOWN_PACKAGE) {
-  await writeFile(
+  await appendFile(
     join(app, "pnpm-workspace.yaml"),
-    `overrides:\n  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
+    `  '@ts-76/hono-markdown': ${JSON.stringify(`file:${resolve(process.env.HONO_MARKDOWN_PACKAGE)}`)}\n`,
   );
 }
+if (modern && packageManager === "pnpm")
+  await appendFile(
+    join(app, "pnpm-workspace.yaml"),
+    "\nminimumReleaseAgeExclude:\n  - 'void-plugin-hono-jsx@0.14.0'\n",
+  );
 await writeFile(join(app, "package.json"), JSON.stringify(initialPackage, null, 2) + "\n");
 try {
   run(
@@ -67,17 +85,26 @@ console.log(
     "--framework",
     "void",
     "--install",
-    ...(adapter ? ["--adapter", resolve(adapter)] : []),
+    ...(adapter
+      ? ["--adapter", resolve(adapter)]
+      : modern && process.env.VOID_LATEST === "true"
+        ? ["--adapter", "void-plugin-hono-jsx@latest"]
+        : []),
   ]),
 );
 const installedPackage = JSON.parse(await readFile(join(app, "package.json"), "utf8"));
 assert.ok(installedPackage.dependencies["void-plugin-hono-jsx"]);
-if (!adapter) {
+if (modern) {
+  assert.ok(installedPackage.dependencies["@ts-76/hono-markdown"]);
+  assert.ok(require.resolve("@ts-76/hono-markdown/compiler"));
+  assert.ok(require.resolve("void-plugin-hono-jsx/markdown"));
+  assert.throws(() => require.resolve("void-plugin-hono-jsx/markdown/compiler"));
+} else if (!adapter) {
   assert.equal(installedPackage.dependencies["void-plugin-hono-jsx"], "^0.6.0");
   const installed = JSON.parse(await readFile(join(app, "node_modules/void-plugin-hono-jsx/package.json"), "utf8"));
   assert.match(installed.version, /^0\.6\./);
 }
-if (packageManager === "pnpm") {
+if (!modern && packageManager === "pnpm") {
   // The app declares only the host adapter; its isolated dependency is private.
   assert.equal(installedPackage.dependencies["@ts-76/hono-markdown"], undefined);
   assert.throws(() => require.resolve("@ts-76/hono-markdown"));
@@ -89,7 +116,7 @@ if (adapter) {
   const commonRequire = createRequire(adapterRequire.resolve("@ts-76/hono-markdown/compiler"));
   assert.ok(commonRequire.resolve("markdown-exit"));
   assert.ok(commonRequire.resolve("markdown-it-container"));
-} else assert.ok(require.resolve("markdown-exit"));
+} else if (!modern) assert.ok(require.resolve("markdown-exit"));
 const settingsPath = join(app, "deck-settings.ts");
 await writeFile(settingsPath, 'export const mountPath = "/slides";\n');
 const configPath = join(app, "hono-decks.config.ts");
@@ -173,7 +200,7 @@ async function assertBuildGraph(dir) {
 await assertBuildGraph(join(app, "dist"));
 
 const { chromium } = require("playwright");
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, channel: "chromium" });
 const evidence = {
   node: process.version,
   packageManager,
@@ -205,6 +232,22 @@ async function check(mode, port) {
     },
   );
   let log = "";
+  async function waitForWorkerReload() {
+    // The Vite worker reload can outlive the first successful response.
+    // Wait for compilation and worker reload output to settle before opening
+    // a new document for the independent viewer test.
+    let lastLog = log;
+    let quietMs = 0;
+    for (let attempt = 0; attempt < 150 && quietMs < 800; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (log === lastLog) quietMs += 100;
+      else {
+        lastLog = log;
+        quietMs = 0;
+      }
+    }
+    assert.ok(quietMs >= 800, "Vite worker did not settle after restoring the fixture");
+  }
   server.stdout.on("data", (chunk) => {
     log += chunk;
   });
@@ -331,7 +374,10 @@ async function check(mode, port) {
         await page.locator('script[src$="@vite/client"]').first().getAttribute("src"),
         "/dev-assets/@vite/client",
       );
-      assert.equal((await fetch(origin + "/dev-assets/@vite/client")).status, 200);
+      // Void routes module requests by fetch destination. Verify the script response.
+      const viteClient = await fetch(origin + "/dev-assets/@vite/client", { headers: { "Sec-Fetch-Dest": "script" } });
+      assert.equal(viteClient.status, 200);
+      assert.match(viteClient.headers.get("content-type") ?? "", /javascript/);
       await writeFile(sourcePath, source.replace("Markdown でスライドを書く", "更新した Markdown スライド"));
       await page.waitForFunction(() => document.body.textContent?.includes("更新した Markdown スライド"), null, {
         timeout: 20000,
@@ -506,20 +552,7 @@ async function check(mode, port) {
         await writeFile(deferredPath, deferredSource);
         await deferredPage.close();
       }
-      // The Vite worker reload can outlive the first successful response.
-      // Wait for compilation and worker reload output to settle before opening
-      // a new document for the independent viewer test.
-      let lastLog = log;
-      let quietMs = 0;
-      for (let attempt = 0; attempt < 150 && quietMs < 800; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        if (log === lastLog) quietMs += 100;
-        else {
-          lastLog = log;
-          quietMs = 0;
-        }
-      }
-      assert.ok(quietMs >= 800, "Vite worker did not settle after restoring the fixture");
+      await waitForWorkerReload();
       await page.waitForFunction(
         async () => {
           const response = await fetch("/slides/interactive/render");
@@ -615,7 +648,7 @@ async function check(mode, port) {
       );
       await writeFile(
         join(components, "client/index.tsx"),
-        '/** @jsxImportSource hono/jsx/dom */ import { useState, useEffect } from "hono/jsx/dom"; export function Counter(p) { const [n, setN] = useState(0); useEffect(() => () => { window.removedLabels = (window.removedLabels || []).concat(p.label); }, []); return <button onClick={() => setN(n + 1)}>{p.label}: {n}</button>; }',
+        '/** @jsxImportSource hono/jsx/dom */ import { useState, useEffect } from "hono/jsx/dom"; export function Counter(p) { const [n, setN] = useState(0); useEffect(() => () => { window.removedLabels = (window.removedLabels || []).concat(p.label); }, []); return <button data-client-counter={p.label} onClick={() => setN(n + 1)}>{p.label}: {n}</button>; }',
       );
       const legacyWith = (items) => legacySource + "\n" + items.join("\n\n") + "\n";
       const first = '<Counter label="First" />';
@@ -628,7 +661,8 @@ async function check(mode, port) {
           { timeout: 20000 },
         );
         await page.goto(origin + "/slides/legacy/render");
-        await page.getByText("First: 0", { exact: true }).click();
+        // The SSR button has identical text but no click handler until the client renders.
+        await page.locator('[data-client-counter="First"]').click();
         await page.getByText("First: 1", { exact: true }).waitFor();
         await page.evaluate(() => {
           window.__liveUpdateTestMarker = 42;
@@ -638,7 +672,7 @@ async function check(mode, port) {
         assert.equal(await page.evaluate(() => window.__liveUpdateTestMarker), 42);
         await writeFile(legacyPath, legacyWith([first.replace("First", "Renamed"), second]));
         await page.getByText("Second: 0", { exact: true }).waitFor({ timeout: 20000 });
-        await page.getByText("Second: 0", { exact: true }).click();
+        await page.locator('[data-client-counter="Second"]').click();
         await page.getByText("Second: 1", { exact: true }).waitFor();
         await writeFile(legacyPath, legacyWith([second]));
         await page.getByText("Renamed: 1", { exact: true }).waitFor({ state: "detached", timeout: 20000 });
@@ -785,9 +819,9 @@ async function check(mode, port) {
 
           // Option A: editing client code reloads both presentation documents,
           // retaining slide and step while resetting their independent island state.
-          await presentation.getByText("Second: 0", { exact: true }).click();
+          await presentation.locator('[data-client-counter="Second"]').click();
           await presentation.getByText("Second: 1", { exact: true }).waitFor();
-          await projection.getByText("Second: 0", { exact: true }).click();
+          await projection.locator('[data-client-counter="Second"]').click();
           await projection.getByText("Second: 1", { exact: true }).waitFor();
           const clientPath = join(components, "client/index.tsx");
           const clientSource = await readFile(clientPath, "utf8");
@@ -810,9 +844,11 @@ async function check(mode, port) {
         await writeFile(legacyPath, legacySource);
         await rm(components, { recursive: true, force: true });
       }
+      await waitForWorkerReload();
     }
     await page.goto(origin + "/slides/interactive/render");
     if (mode === "dev") {
+      await page.locator('[data-hono-md-mounted="true"] [data-md-counter="first"]').waitFor();
       const counterFile = join(app, "decks/interactive/Counter.tsx");
       const counterSource = await readFile(counterFile, "utf8");
       await writeFile(counterFile, counterSource.replace("{label}: {count}", "Updated {label}: {count}"));
@@ -878,6 +914,9 @@ async function check(mode, port) {
         ["/talks/archive", "/slides"],
         ["/slides", "/talks/archive"],
       ]) {
+        // Detach the previous mount's Vite client before restarting the server.
+        // Its reconnect can otherwise reload the page during the next navigation.
+        await page.goto("about:blank");
         const restartOffset = log.length;
         await writeFile(settingsPath, `export const mountPath = ${JSON.stringify(mount)};\n`);
         for (let attempt = 0; attempt < 200 && !log.slice(restartOffset).includes("server restarted"); attempt++) {
@@ -888,7 +927,9 @@ async function check(mode, port) {
         const response = await fetch(origin + mount + "/demo/render");
         assert.equal(response.status, 200);
         assert.match(await response.text(), new RegExp(mount + "/demo/assets/logo.svg"));
-        await page.goto(origin + mount + "/legacy/render");
+        await waitForWorkerReload();
+        const legacy = await page.goto(origin + mount + "/legacy/render");
+        assert.equal(legacy?.status(), 200);
         assert.match(await page.textContent("body"), /Existing MDX still works/);
       }
     }

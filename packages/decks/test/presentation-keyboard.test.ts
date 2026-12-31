@@ -89,6 +89,7 @@ function presentation({ prefetch = false, saveData = false } = {}) {
     },
     images,
     flushPreloads: () => idle.splice(0).forEach((callback) => callback()),
+    body,
     element: () => new Element(),
     slide: () => new URL(location.href).searchParams.get("slide"),
   };
@@ -105,16 +106,40 @@ describe("presentation keyboard navigation", () => {
     expect(runtime.slide()).toBe("2");
   });
 
-  it.each(["ArrowRight", " ", "f", "p", "o"])("leaves %s to interactive controls and editable content", (key) => {
+  it("accepts clicker, boundary, and reverse space keys", () => {
     const runtime = presentation();
-    const control = runtime.element();
-    control.interactive = true;
-    expect(runtime.key(key, { target: control })).not.toHaveBeenCalled();
-    control.interactive = false;
-    control.isContentEditable = true;
-    expect(runtime.key(key, { target: control })).not.toHaveBeenCalled();
+    expect(runtime.key("PageDown")).toHaveBeenCalledOnce();
+    expect(runtime.slide()).toBe("2");
+    runtime.key("PageUp");
+    expect(runtime.slide()).toBe("1");
+    runtime.key("End");
+    expect(runtime.slide()).toBe("3");
+    runtime.key(" ", { shiftKey: true });
+    expect(runtime.slide()).toBe("2");
+    runtime.key("Home");
     expect(runtime.slide()).toBe("1");
   });
+
+  it("leaves page scrolling keys to the browser in the overview", () => {
+    const runtime = presentation();
+    runtime.body.setAttribute("data-overview-mode", "");
+    for (const key of ["PageDown", "PageUp", "Home", "End"]) expect(runtime.key(key)).not.toHaveBeenCalled();
+    expect(runtime.slide()).toBe("1");
+  });
+
+  it.each(["ArrowRight", "PageDown", " ", "f", "p", "o"])(
+    "leaves %s to interactive controls and editable content",
+    (key) => {
+      const runtime = presentation();
+      const control = runtime.element();
+      control.interactive = true;
+      expect(runtime.key(key, { target: control })).not.toHaveBeenCalled();
+      control.interactive = false;
+      control.isContentEditable = true;
+      expect(runtime.key(key, { target: control })).not.toHaveBeenCalled();
+      expect(runtime.slide()).toBe("1");
+    },
+  );
 
   it.each(["metaKey", "ctrlKey", "altKey", "defaultPrevented"])("respects %s", (flag) => {
     const runtime = presentation();
