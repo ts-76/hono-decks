@@ -46,7 +46,10 @@ export function renderCompiledDeckPage(input: {
   components?: SlideComponentRegistry | Record<string, SlideComponentInput>;
   clientEntry?: string;
   printPreview?: boolean;
+  /** Embed hidden speaker notes. Defaults to true, or false for `printPreview`. */
   speakerNotes?: boolean;
+  /** Mark the page as an audience projection. Defaults to true when `speakerNotes` is false. */
+  projection?: boolean;
   document?: ResolvedDeckDocument;
   messages?: DeckMessageOverrides;
 }): string {
@@ -57,7 +60,7 @@ export function renderCompiledDeckPage(input: {
   const htmlAttrs = input.printPreview ? ' data-hono-decks-print-preview="true"' : "";
   const bodyAttrs = [
     input.printPreview ? 'data-hono-decks-print-preview="true"' : "",
-    input.speakerNotes === false ? 'data-hono-decks-projection="true"' : "",
+    (input.projection ?? input.speakerNotes === false) ? 'data-hono-decks-projection="true"' : "",
   ].filter(Boolean);
 
   return `<!doctype html>
@@ -76,7 +79,7 @@ export function renderCompiledDeckPage(input: {
       ...localizedSlideComponents(resolveMessages(document.lang, input.messages), document.nonce),
       ...mergeComponentInputs(deck.componentRegistry, input.components),
     },
-    speakerNotes: input.speakerNotes,
+    speakerNotes: input.speakerNotes ?? !input.printPreview,
   })}
   ${input.printPreview ? renderPrintPreviewScript(document.nonce) : renderPresentationScript(document.nonce)}
   ${!input.printPreview && input.dev ? renderOverflowChecker(document.nonce) : ""}
@@ -97,7 +100,10 @@ export async function renderCompiledDeckPageAsync(input: {
   components?: SlideComponentRegistry | Record<string, SlideComponentInput>;
   clientEntry?: string;
   printPreview?: boolean;
+  /** Embed hidden speaker notes. Defaults to true, or false for `printPreview`. */
   speakerNotes?: boolean;
+  /** Mark the page as an audience projection. Defaults to true when `speakerNotes` is false. */
+  projection?: boolean;
   document?: ResolvedDeckDocument;
   messages?: DeckMessageOverrides;
 }): Promise<string> {
@@ -108,7 +114,7 @@ export async function renderCompiledDeckPageAsync(input: {
   const htmlAttrs = input.printPreview ? ' data-hono-decks-print-preview="true"' : "";
   const bodyAttrs = [
     input.printPreview ? 'data-hono-decks-print-preview="true"' : "",
-    input.speakerNotes === false ? 'data-hono-decks-projection="true"' : "",
+    (input.projection ?? input.speakerNotes === false) ? 'data-hono-decks-projection="true"' : "",
   ].filter(Boolean);
 
   return `<!doctype html>
@@ -127,7 +133,7 @@ export async function renderCompiledDeckPageAsync(input: {
       ...localizedSlideComponents(resolveMessages(document.lang, input.messages), document.nonce),
       ...mergeComponentInputs(deck.componentRegistry, input.components),
     },
-    speakerNotes: input.speakerNotes,
+    speakerNotes: input.speakerNotes ?? !input.printPreview,
   })}
   ${input.printPreview ? renderPrintPreviewScript(document.nonce) : renderPresentationScript(document.nonce)}
   ${!input.printPreview && input.dev ? renderOverflowChecker(document.nonce) : ""}
