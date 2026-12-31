@@ -90,6 +90,7 @@ console.log(
 const installedPackage = JSON.parse(await readFile(join(app, "package.json"), "utf8"));
 assert.ok(installedPackage.dependencies["void-plugin-hono-jsx"]);
 if (modern) {
+  assert.match(await readFile(join(app, "decks/welcome/Counter.tsx"), "utf8"), /hono\/jsx\/signal/);
   assert.ok(installedPackage.dependencies["@ts-76/hono-markdown"]);
   assert.ok(require.resolve("@ts-76/hono-markdown/compiler"));
   assert.ok(require.resolve("void-plugin-hono-jsx/markdown"));

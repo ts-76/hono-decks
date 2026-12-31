@@ -97,7 +97,7 @@ for (const [framework, devPort, productionPort] of [
 import {useDeck} from "hono-decks/client";
 export function Controls(){
  const deck=useDeck();
- return <button data-preview-controls onClick={()=>deck.isLast.value?deck.goTo(1):deck.next()}>{deck.page.value}/{deck.count.value}</button>
+ return <button data-preview-controls onClick={()=>deck.isLast.value?deck.goTo(1):deck.next()}>{deck.page}/{deck.count}</button>
 }`,
     );
     const runtime = join(app, "src/decks.ts");

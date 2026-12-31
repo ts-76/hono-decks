@@ -12,9 +12,9 @@ export function Controls() {
   const deck = useDeck()
   return (
     <div>
-      <button disabled={deck.isFirst.value} onClick={deck.prev}>Prev</button>
-      <span>{deck.page.value} / {deck.count.value}</span>
-      <button disabled={deck.isLast.value} onClick={deck.next}>Next</button>
+      <button disabled={deck.isFirst} onClick={deck.prev}>Prev</button>
+      <span>{deck.page} / {deck.count}</span>
+      <button disabled={deck.isLast} onClick={deck.next}>Next</button>
     </div>
   )
 }
@@ -163,7 +163,7 @@ title: Interactive slide
 <Counter label="Count" initial="2" />
 ```
 
-`Counter.tsx` は Hono JSX の default export です。`hono/jsx` の `useState` を使えます。
+生成される `Counter.tsx` は `hono/jsx/signal` の `signal(0)` を使います。クリック時に `count.value` を更新し、JSX には `{count}` をそのまま渡します。
 island はサーバーで初期描画し、`load`／`visible`／`idle`／`media:(query)` の条件で
 ブラウザー上で動かします。`visible` はスライドがアクティブになってから監視します。
 CSS import はコンパイル時に回収し、SSR・印刷ページにも含めます。

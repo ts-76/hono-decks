@@ -205,7 +205,7 @@ Islandには同じ名前のエクスポートが2つ必要です。`components/i
 
 `components/client/index.tsx`では、ブラウザで動かす実装をエクスポートします。
 
-<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const [count, setCount] = useState(initial)\n  return <button type=\"button\" onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { signal } from \"hono/jsx/signal\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const count = signal(initial)\n  return <button type=\"button\" onClick={() => count.value++}>\n    Count: {count}\n  </button>\n}"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
 
 <CodeBlock filename={"MDX"} language={"mdx"} code={"<Counter initial={3} />"} copyLabel={"コピー"} copiedLabel={"コピーしました"} errorLabel={"コピーできませんでした"} />
 

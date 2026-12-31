@@ -12,9 +12,9 @@ export function Controls() {
   const deck = useDeck()
   return (
     <div>
-      <button disabled={deck.isFirst.value} onClick={deck.prev}>Prev</button>
-      <span>{deck.page.value} / {deck.count.value}</span>
-      <button disabled={deck.isLast.value} onClick={deck.next}>Next</button>
+      <button disabled={deck.isFirst} onClick={deck.prev}>Prev</button>
+      <span>{deck.page} / {deck.count}</span>
+      <button disabled={deck.isLast} onClick={deck.next}>Next</button>
     </div>
   )
 }
@@ -161,7 +161,7 @@ title: Interactive slide
 <Counter label="Count" initial="2" />
 ~~~
 
-Counter.tsx exports a default Hono JSX component and can use useState from hono/jsx.
+The generated `Counter.tsx` uses `signal(0)` from `hono/jsx/signal`. Update `count.value` on click and render `{count}` directly.
 The initial HTML is rendered on the server. Hydration supports load, visible, idle,
 and media:(query); visible scheduling waits for the slide to become active.
 Imported CSS is compiled into deck styles, including SSR and print output.
