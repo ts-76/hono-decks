@@ -24,6 +24,30 @@ describe("honoDecks Vite plugin", () => {
     }
   });
 
+  it("logs compile warnings with their deck and slide", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "hono-decks-vite-"));
+    const warnings: string[] = [];
+    try {
+      await mkdir(join(cwd, "decks"), { recursive: true });
+      await writeFile(
+        join(cwd, "hono-decks.config.ts"),
+        'export default { mountPath: "/decks", build: { root: "decks" } };',
+        "utf8",
+      );
+      await writeFile(join(cwd, "decks", "intro.mdx"), "# One\n\n---\nlayuot: center\n---\n\n# Two", "utf8");
+      await (honoDecks().configResolved as Function)({
+        root: cwd,
+        command: "build",
+        logger: { info() {}, warn: (message: string) => warnings.push(message), error() {} },
+      });
+      expect(warnings).toEqual([
+        '[hono-decks] decks/intro.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]',
+      ]);
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("does not inject live reload into build modules", async () => {
     const cwd = await createFixture();
     try {

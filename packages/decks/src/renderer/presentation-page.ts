@@ -15,6 +15,7 @@ import {
   type DeckMessages,
 } from "../shared/messages";
 import type { CompiledDeck } from "../deck/model";
+import { visibleWarnings } from "../deck/warnings";
 import { localizedSlideComponents, type SlideComponentInput, type SlideComponentRegistry } from "./jsx-renderer";
 import { renderCompiledDeck, renderCompiledDeckAsync, renderCompiledSlideAsync } from "./compiled-render";
 import { renderControlIconHtml } from "./control-icons";
@@ -257,9 +258,9 @@ export async function renderPresenterPageAsync(input: {
 }
 
 function renderWarnings(deck: CompiledDeck, messages: DeckMessages): string {
-  const visibleWarnings = deck.warnings.filter((warning) => warning.code !== "external-asset-unverified");
-  return visibleWarnings.length
-    ? `<aside class="hono-decks-warnings" tabindex="0" aria-label="${escapeHtml(messages.warnings)}">${visibleWarnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}</aside>`
+  const warnings = visibleWarnings(deck);
+  return warnings.length
+    ? `<aside class="hono-decks-warnings" tabindex="0" aria-label="${escapeHtml(messages.warnings)}">${warnings.map((warning) => `<p>${escapeHtml(warning.message)}</p>`).join("")}</aside>`
     : "";
 }
 

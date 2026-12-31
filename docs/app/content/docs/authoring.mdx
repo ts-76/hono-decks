@@ -144,7 +144,7 @@ Use `components/client/index.tsx` only for components that need clicks or local 
 
 ## Reference assets and embeds explicitly
 
-External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings still appear.
+External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings appear on slides and, with the deck and slide number, in the output of `hono-decks compile` and Vite. Warnings do not fail the compilation.
 
 Reference images under `decks/launch/assets/` with paths relative to `deck.mdx`. Explicit directives are available for `youtube`, `x`, `card`, `embed`, and `iframe`.
 
