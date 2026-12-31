@@ -14,6 +14,8 @@ Manage authentication and CSP in the Hono app, then apply language, nonce, and e
 
 By default, the router creates the index, viewer, slide document, presentation, presenter, and print routes. hono-decks does not add authentication to those routes. Only the external `/:slug/embed` route is opt-in. Disable unused surfaces through `router.pages`.
 
+Speaker notes appear on the presenter and remote control pages. The slide document loaded by the viewer (`/:slug/render`) carries them only in development or for requests allowed by `presenter.enabled`, and the print page never does. Restrict presenter access with `presenter.enabled`, not only with middleware on the presenter path.
+
 The Hono application owns authentication, authorization, and CSP headers. hono-decks applies the resolved language and nonce to the HTML it generates.
 
 </section>

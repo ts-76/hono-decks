@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { compileDecks } from "./index";
 import { loadDecksConfig } from "./config";
+import { formatDeckWarnings } from "../deck/warnings";
 import { dirname, normalizePath } from "./path-utils";
 
 export interface RunHonoDecksCliInput {
@@ -105,6 +106,7 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
       refreshOgp: parsed.options.refreshOgp,
     });
     stdout(`Compiled ${manifest.decks.length} decks to ${loaded.outDir}`);
+    for (const line of formatDeckWarnings(manifest.decks)) stderr(`warning: ${line}`);
     return { root: loaded.root, configPath: loaded.path };
   };
 

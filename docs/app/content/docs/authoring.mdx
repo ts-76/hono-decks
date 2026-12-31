@@ -136,7 +136,17 @@ Named exports from `components/index.tsx` are available as tags in that deck's M
 
 Use `components/client/index.tsx` only for components that need clicks or local state. The compiler generates and serves the client entry, so ordinary applications do not add a separate asset route.
 
-<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter() {\n  const [count, setCount] = useState(0)\n  return <button onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
+An island needs two exports with the same name. In `components/index.tsx`, export an object with `client: true` and a `component` that renders the initial HTML.
+
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/index.tsx\nimport type { SlideComponentProps } from \"hono-decks\"\n\nexport const Counter = {\n  client: true,\n  component(props: SlideComponentProps) {\n    return <button type=\"button\">Count: {Number(props.initial ?? 0)}</button>\n  },\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
+
+In `components/client/index.tsx`, export the browser version.
+
+<CodeBlock filename={"TypeScript"} language={"tsx"} code={"// decks/welcome/components/client/index.tsx\nimport { useState } from \"hono/jsx/dom\"\n\nexport function Counter({ initial = 0 }: { initial?: number }) {\n  const [count, setCount] = useState(initial)\n  return <button type=\"button\" onClick={() => setCount(count + 1)}>\n    Count: {count}\n  </button>\n}"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
+
+<CodeBlock filename={"MDX"} language={"mdx"} code={"<Counter initial={3} />"} copyLabel={"Copy code"} copiedLabel={"Copied"} errorLabel={"Copy failed"} />
+
+Without `client: true`, the button renders but does not respond to clicks. Without the export in `components/index.tsx`, the slide fails to render because the tag is undefined. Props must be JSON-serializable.
 
 </section>
 
@@ -144,7 +154,7 @@ Use `components/client/index.tsx` only for components that need clicks or local 
 
 ## Reference assets and embeds explicitly
 
-External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings still appear.
+External URLs and R2 assets cannot be checked for existence at compile time. These diagnostics remain in the compilation result's `warnings`, but are not displayed on slides. Other warnings appear on slides and, with the deck and slide number, in the output of `hono-decks compile` and Vite. Warnings do not fail the compilation.
 
 Reference images under `decks/launch/assets/` with paths relative to `deck.mdx`. Explicit directives are available for `youtube`, `x`, `card`, `embed`, and `iframe`.
 

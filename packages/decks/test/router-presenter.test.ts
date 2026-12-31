@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { describe, expect, it } from "vite-plus/test";
 import { manifestDeckSource } from "../src/source/manifest-source";
 import { decksRouter } from "../src/server/router";
@@ -78,6 +78,44 @@ describe("decksRouter presenter and presentation surfaces", () => {
     expect(presenterHtml).toContain("Open with the Worker runtime boundary.");
     expect(presenterHtml).toContain("Point people to the presenter route.");
     expect(presenterHtml).not.toContain("data-hono-decks-viewer-controls");
+  });
+
+  it("keeps speaker notes out of public pages unless presenter access is granted", async () => {
+    const source = manifestDeckSource({
+      decks: [{ ...deck, slides: [{ ...deck.slides[0]!, notes: "PRIVATE NOTE" }] }],
+    });
+    const render = async (options: Omit<Parameters<typeof decksRouter>[0], "source">, path: string, headers = {}) => {
+      const app = new Hono().route("/slides", decksRouter({ source, dev: false, ...options }));
+      const response = await app.request(`/slides/deck1/${path}`, { headers });
+      return { html: await response.text(), cacheControl: response.headers.get("cache-control") };
+    };
+    const byCookie = { enabled: ({ c }: { c: Context }) => c.req.header("cookie") === "presenter=1" };
+
+    for (const options of [
+      {},
+      { presenter: false as const },
+      { presenter: { enabled: false } },
+      { presenter: byCookie },
+    ]) {
+      for (const path of ["render", "print", "presentation", "overview"]) {
+        expect((await render(options, path)).html).not.toContain("PRIVATE NOTE");
+      }
+    }
+    expect((await render({ presenter: { enabled: true }, pages: { presenter: false } }, "render")).html).not.toContain(
+      "PRIVATE NOTE",
+    );
+
+    const granted = await render({ presenter: byCookie }, "render", { cookie: "presenter=1" });
+    expect(granted.html).toContain("PRIVATE NOTE");
+    expect(granted.html).not.toContain('data-hono-decks-projection="true"');
+    expect(granted.cacheControl).toBe("private, no-store");
+    expect((await render({ dev: true }, "render")).html).toContain("PRIVATE NOTE");
+    // Print has no control that reveals notes, so it never carries them.
+    for (const options of [{ dev: true }, { presenter: { enabled: true } }]) {
+      const print = await render(options, "print");
+      expect(print.html).not.toContain("PRIVATE NOTE");
+      expect(print.html).not.toContain('data-hono-decks-projection="true"');
+    }
   });
 
   it("gates the presenter route and viewer control link from router options", async () => {

@@ -349,6 +349,9 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
       options.client?.url ??
       (deck.clientEntryRequired === false ? undefined : resolveGeneratedClientEntryUrl(options.client, mountPath));
     try {
+      const projection = surface === "presentation" || Boolean(options.remote);
+      const speakerNotes = !projection && (await canEmbedSpeakerNotes(c, options, { deck, slug, mountPath, dev }));
+      if (speakerNotes && hasNotes(deck)) c.header("Cache-Control", "private, no-store");
       const document = await resolveRouterDocument(c, options, surface, mountPath, deck);
       return c.html(
         await renderCompiledDeckPageAsync({
@@ -360,7 +363,8 @@ export function decksRouter<E extends Env = any>(options: DecksRouterOptions<E>)
           dev,
           devRevision,
           liveReloadPath: dev ? options.liveReloadPath : undefined,
-          speakerNotes: surface === "presentation" || options.remote ? false : undefined,
+          speakerNotes,
+          projection,
           document,
           messages: options.messages,
         }),
@@ -639,6 +643,27 @@ function mergeControlSlotItems(
     const localized = item.type === "link" && item.label === "" ? { ...item, label: context.messages.presenter } : item;
     return placement === "before" ? [localized, ...items] : [...items, localized];
   };
+}
+
+/**
+ * The render page is public by default, so notes need development mode or an
+ * explicit `presenter.enabled` grant. Apps may protect only the presenter path
+ * with their own middleware, which the default policy cannot see.
+ */
+async function canEmbedSpeakerNotes<E extends Env>(
+  c: Context<E>,
+  options: DecksRouterOptions<E>,
+  page: { deck: CompiledDeck; slug: string; mountPath: string; dev: boolean },
+): Promise<boolean> {
+  const { deck, slug, mountPath, dev } = page;
+  if (options.presenter === false) return false;
+  if (!dev && options.presenter?.enabled === undefined) return false;
+  if (!(await isPageSurfaceEnabled(options, { c, surface: "presenter", mountPath, dev, deck, slug }))) return false;
+  return isPresenterEnabled(c, options, deck, slug, mountPath);
+}
+
+function hasNotes(deck: CompiledDeck): boolean {
+  return deck.slides.some((slide) => Boolean(slide.notes ?? slide.meta.notes));
 }
 
 async function isPresenterEnabled<E extends Env>(

@@ -240,6 +240,18 @@ decks/product/
 - `components/index.tsx`: server component
 - `components/client/index.tsx`: browser で hydrate する island component
 
+island には、両方のファイルで同じ名前のエクスポートが必要です。`components/index.tsx` では、`client: true` とサーバー側で描画する `component` を持つオブジェクトをエクスポートします。
+
+```tsx
+// components/index.tsx
+import type { SlideComponentProps } from "hono-decks";
+
+export const Counter = {
+  client: true,
+  component: (props: SlideComponentProps) => <button type="button">{Number(props.initial ?? 0)}</button>,
+};
+```
+
 ## 既定スタイルを拡張する
 
 hono-decks の既定の見た目は、2つのカスケードレイヤーにまとめています。`@layer hono-decks.base` はトークン・ページの既定値・スライド内の文字組み、`@layer hono-decks.components` は組み込みコンポーネントとビューアー・発表者画面・オーバービューの見た目です。レイヤー内のセレクターはすべて `:where()` で包んでいるため、詳細度は0です。`theme.css`、デッキのコンポーネントが出力する CSS、ルーターの `style` オプション、`viewer.style`、埋め込み先ページの CSS など、レイヤー外のルールであれば、`!important` やセレクターの追加なしに既定値を上書きできます。

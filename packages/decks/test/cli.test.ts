@@ -127,6 +127,41 @@ describe("hono-decks CLI", () => {
     }
   });
 
+  it("prints compile warnings with their deck and slide without failing", async () => {
+    const cwd = await createFixture();
+    const stderr: string[] = [];
+
+    try {
+      await writeFile(
+        join(cwd, "decks", "intro", "deck.mdx"),
+        `---
+title: Intro
+transiton: fade
+---
+
+# Intro
+
+![Logo](https://cdn.example.com/logo.png)
+
+---
+layuot: two-cols
+---
+
+## Next`,
+        "utf8",
+      );
+      const result = await runHonoDecksCli({ argv: ["compile"], cwd, stderr: (line) => stderr.push(line) });
+
+      expect(result.exitCode).toBe(0);
+      expect(stderr).toEqual([
+        'warning: decks/intro/deck.mdx: Unknown deck frontmatter key "transiton" is preserved in meta. [unknown-frontmatter-key]',
+        'warning: decks/intro/deck.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]',
+      ]);
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("reports usage errors without writing files", async () => {
     const cwd = await createFixture();
     const stderr: string[] = [];

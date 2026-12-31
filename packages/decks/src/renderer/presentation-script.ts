@@ -1,5 +1,6 @@
 import { motionScript } from "../server/viewer-bundle.js";
 import { escapeHtml } from "../shared/html";
+import { navigationCommand } from "../shared/navigation-keys";
 import { PRESENTATION_DESIGN_WIDTH, PRESENTATION_DESIGN_HEIGHT } from "./design";
 import { documentNonceAttribute } from "../server/document";
 
@@ -641,6 +642,7 @@ ${motionScript}
   }
   bindSlideClicks();
 
+  const navigationCommand = ${navigationCommand.toString()};
   let lastViewerActivity = 0;
   function forwardViewerActivity() {
     const now = Date.now();
@@ -672,9 +674,14 @@ ${motionScript}
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select,button,a[href],[role=textbox],[role=button],[role=slider]"))) return;
-    if (["ArrowRight", "ArrowLeft", " "].includes(event.key)) event.preventDefault();
-    if (event.key === "ArrowRight" || event.key === " ") handleCommand("next");
-    if (event.key === "ArrowLeft") handleCommand("previous");
+    // The overview is a scrolling page, so its native scroll keys keep working.
+    const scrolls = document.body.hasAttribute("data-overview-mode") && ["PageDown", "PageUp", "Home", "End"].includes(event.key);
+    const navigation = scrolls ? null : navigationCommand(event.key, event.shiftKey);
+    if (navigation) event.preventDefault();
+    if (navigation === "next") handleCommand("next");
+    if (navigation === "previous") handleCommand("previous");
+    if (navigation === "first") handleCommand("goTo", 0);
+    if (navigation === "last") handleCommand("goTo", slides.length - 1);
     if (event.key === "f") handleCommand("fullscreen");
     if (event.key === "p") handleCommand("presenter");
     if (event.key === "o") handleCommand("overview");
