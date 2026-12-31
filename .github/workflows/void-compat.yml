@@ -1,0 +1,35 @@
+name: Void Markdown compatibility
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "27 3 * * 1"
+  # The Void adapter packages do not support Hono 5 yet, which next requires.
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/void-compat.yml"
+      - "packages/decks/src/**"
+      - "scripts/verify-void-markdown.mjs"
+      - "fixtures/void-markdown/**"
+permissions:
+  contents: read
+jobs:
+  consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          node-version: "24.22.1"
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - run: vp run build
+      - run: npm exec --yes --package=playwright@1.66.1 -- playwright install --with-deps chromium
+      - run: node scripts/verify-void-markdown.mjs
+        env:
+          CONSUMER_PACKAGE_MANAGER: npm
+          VOID_LATEST: ${{ github.event_name == 'schedule' }}
+          VOID_INSPECTOR_PORT: "false"
+          WRANGLER_SEND_METRICS: "false"

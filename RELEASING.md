@@ -7,6 +7,10 @@
 
 Versions are examples. semantic-release uses the last reachable release and Conventional Commits. Squash titles and breaking-change footers matter. The stable Hono 5 compatibility work, viewer fixes and internal cleanup ship together in a single feature PR. A preview dropping Hono 4 needs a breaking commit. No RC branch or tag is configured.
 
+The workflow runs semantic-release 26 on Node 26.15.1. The isolated npm publisher
+is installed and verified first on Node 24.22.1. Its wrapper keeps the absolute
+Node 24 executable path when the release coordinator switches runtimes.
+
 ## Choosing a target
 
 - Keep experimental Hono APIs out of stable runtime code, bundles, examples and public declarations. Test the packed package against both supported Hono majors.
@@ -16,7 +20,16 @@ Versions are examples. semantic-release uses the last reachable release and Conv
 
 ## Release checklist
 
-1. Verify the target branch, latest stable tag ancestry and intended squash message. Run `bun run check`, `bun run smoke:package:compat` and `node --test scripts/release/*.test.mjs`. Confirm the PR checks, including browser rendering, passed on the intended commit.
+1. Verify the target branch, latest stable tag ancestry and intended squash message. Run `pnpm run check`, `pnpm run smoke:package:compat` and `node --test scripts/release/*.test.mjs`. Confirm the PR checks, including browser rendering, passed on the intended commit.
 2. For stable, merging a release-worthy PR starts the workflow. For previews, confirm the workflow is present on the default branch, select the Release workflow and explicitly choose the next branch after approval. A push to next alone never publishes.
 3. The isolated publisher checks branch, tag and version together, and verifies tested archive contents. Stable accepts plain versions. Next accepts only versions ending in `-next.N` with a positive integer. Keep provenance and archive checks enabled on both channels.
 4. Verify the published Git tag, GitHub release, archived tarball and npm dist-tags. Confirm that publishing a preview left latest unchanged. To leave the preview, install `hono-decks@latest` and remove any preview-only APIs.
+
+## Verifying a published version
+
+Fetch tags and full history before running `vp run release:plan` or `vp run release:verify`.
+Both use the highest stable version tag reachable from HEAD for `latest`.
+On the preview branch, use `RELEASE_DIST_TAG=next vp run release:verify` for reachable
+`vX.Y.Z-next.N` tags. Missing tags fail closed. To check a specific version against
+a channel, set `RELEASE_VERSION` explicitly. The checked-in manifest version is
+only the bootstrap baseline for semantic-release. Do not move tags to match it.

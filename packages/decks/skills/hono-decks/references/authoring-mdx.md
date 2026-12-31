@@ -193,7 +193,27 @@ decks/product/
       index.tsx
 ```
 
-`components/index.tsx` contains server-rendered Hono JSX components. Mark a component as client-enabled in the server registry and export its browser implementation with the same name from `components/client/index.tsx`.
+`components/index.tsx` contains server-rendered Hono JSX components. An island needs two exports with the same name: an object with `client: true` in `components/index.tsx`, and the browser implementation in `components/client/index.tsx`.
+
+```tsx
+// components/index.tsx
+import type { SlideComponentProps } from "hono-decks";
+
+export const Counter = {
+  client: true,
+  component: (props: SlideComponentProps) => <button type="button">{Number(props.initial ?? 0)}</button>,
+};
+
+// components/client/index.tsx
+import { useState } from "hono/jsx/dom";
+
+export function Counter({ initial = 0 }: { initial?: number }) {
+  const [count, setCount] = useState(initial);
+  return <button type="button" onClick={() => setCount(count + 1)}>{count}</button>;
+}
+```
+
+A plain function in `components/index.tsx` renders but never hydrates. A client export without a server export fails to render.
 
 Client props may contain only strings, finite numbers, booleans, `null`, arrays, and plain objects composed from those values. Keep callbacks and interactive state in the client component.
 

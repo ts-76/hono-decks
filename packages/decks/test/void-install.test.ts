@@ -28,15 +28,25 @@ async function fixture(packageManager?: string) {
     "shiki",
     "@shikijs/transformers",
   ])
-    await stub(cwd, name);
+    await stub(cwd, name, name === "void" ? "1.2.1" : undefined);
   return cwd;
 }
-async function stub(cwd: string, name: string) {
+async function stub(cwd: string, name: string, version?: string) {
   const dir = join(cwd, "node_modules", name);
   await mkdir(dir, { recursive: true });
   await writeFile(
     join(dir, "package.json"),
-    JSON.stringify({ name, type: "module", exports: { ".": "./index.js", "./markdown/compiler": "./index.js" } }),
+    JSON.stringify({
+      name,
+      version,
+      type: "module",
+      exports:
+        name === "@ts-76/hono-markdown"
+          ? { "./compiler": "./index.js" }
+          : version === "0.14.0"
+            ? { "./markdown": "./index.js" }
+            : { ".": "./index.js", "./markdown/compiler": "./index.js" },
+    }),
   );
   await writeFile(
     join(dir, "index.js"),
@@ -94,6 +104,31 @@ describe("Void dependency installation", () => {
     }
   });
 
+  it("installs the shared compiler and modern adapter on Void 1.21", async () => {
+    const cwd = await fixture();
+    try {
+      await stub(cwd, "void", "1.21.1");
+      await expect(
+        installVoidDependencies(cwd, {
+          run: async () => {
+            throw new Error("unexpected change");
+          },
+        }),
+      ).rejects.toThrow("Update void-plugin-hono-jsx");
+      await installVoidDependencies(cwd, {
+        adapter: "0.14.0",
+        run: async (_, args) => {
+          expect(args).toContain("@ts-76/hono-markdown@^0.3.0");
+          expect(args).toContain("void-plugin-hono-jsx@0.14.0");
+          await stub(cwd, "void-plugin-hono-jsx", "0.14.0");
+          await stub(cwd, "@ts-76/hono-markdown", "0.3.0");
+        },
+      });
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  });
+
   for (const version of ["1.1.11", "1.2.1"]) {
     it(`preserves the installed Void ${version} host and app scripts`, async () => {
       const cwd = await fixture();
@@ -138,7 +173,7 @@ describe("Void dependency installation", () => {
     }
   });
 
-  for (const version of ["1.1.10", "1.2.0", "1.3.0", "2.0.0", "1.2.1-beta.1"]) {
+  for (const version of ["1.1.10", "1.2.0", "1.3.0", "1.21.0", "1.22.0", "2.0.0", "1.2.1-beta.1"]) {
     it(`rejects unverified Void ${version} before package changes`, async () => {
       const cwd = await fixture();
       try {

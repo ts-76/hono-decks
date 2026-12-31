@@ -7,6 +7,7 @@ import { publishGeneratedFiles } from "./file-transaction";
 
 import { installVoidDependencies, type VoidInstallOptions } from "./install-void";
 
+import { voidCompiler } from "../adapters/void";
 import { vitePresets } from "../adapters/vite-presets";
 
 export type InitFramework = "void" | "hono" | "honox";
@@ -30,7 +31,12 @@ export async function initializeVite(
     throw new Error("--config must be a JS/TS file inside the current working directory.");
   }
   const require = createRequire(join(cwd, "package.json"));
-  const dependencies = vitePresets[framework].dependencies;
+  const dependencies = [...vitePresets[framework].dependencies];
+  if (framework === "void" && !installation) {
+    const compiler = voidCompiler(require);
+    dependencies.push(compiler);
+    if (compiler === "@ts-76/hono-markdown/compiler") dependencies.push("void-plugin-hono-jsx/markdown");
+  }
   for (const dependency of installation ? [] : dependencies) {
     try {
       require.resolve(dependency);

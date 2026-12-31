@@ -2,7 +2,7 @@ import { defineWranglerConfig } from "wrangler/experimental-config";
 
 export default defineWranglerConfig({
   build: {
-    command: "bun run decks:compile",
+    command: "pnpm run decks:compile",
     watchDir: ["decks"],
   },
   types: {

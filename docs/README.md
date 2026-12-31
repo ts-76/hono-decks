@@ -7,16 +7,16 @@ The public documentation runs on HonoX and honoxpress. Guides and the API refere
 From the repository root:
 
 ```sh
-bun install --frozen-lockfile
-bun run dev:docs
+pnpm install --frozen-lockfile
+pnpm run dev:docs
 ```
 
 Use the URL printed by Vite. Existing scripts also compile the example deck used by the documentation.
 
 ```sh
-bun run --cwd docs check  # Documentation types, request tests, and client/Worker builds
-bun run check             # Repository-wide checks
-bun run deploy:docs       # Build and deploy the documentation Worker
+pnpm --dir docs run check  # Documentation types, request tests, and client/Worker builds
+pnpm run check             # Repository-wide checks
+pnpm run deploy:docs       # Build and deploy the documentation Worker
 ```
 
 ## Where to make changes
@@ -73,7 +73,7 @@ Use fenced code blocks for ordinary examples. Use `CodeBlock` when a filename, t
 The component files are owned by this application. They were installed by the honoxpress CLI, and `.honoxpress.json` records the installed groups and original file hashes. To add another supported group, run the CLI from `docs/` and inspect its proposed changes:
 
 ```sh
-bun run honoxpress add <group>
+pnpm run honoxpress add <group>
 ```
 
 Customize shared styling through semantic tokens in `public/tokens.css`. Static component defaults live beside their markup in `app/components/*.tsx`, using `hono/css`. The custom documentation and homepage shells each render one `<Style />` in the head, before the application stylesheet, so only the static component families rendered by that request emit CSS. Keep class values as `componentClass` results; stringifying them loses the SSR callbacks.
@@ -90,4 +90,4 @@ The 0.4.0 upgrade preserves the 0.2.1 fixes for theme-selector spacing, stable n
 
 Existing guides remain MDX compiled to Hono JSX at build time. The new parser-neutral `honoxpress/markdown` adapter and framework-owned `DocsFrame` are optional integration APIs; adopting them is not required for this HonoX site's routes or custom shell. The installation manifest retains the CLI's original file fingerprints; manually merged files are application-owned, not pristine upstream copies.
 
-After an upgrade, run `bun run --cwd docs check` and inspect every English and Japanese guide plus `/api` at desktop and mobile widths in light and dark themes. Check theme persistence, mobile menu and TOC controls, code copying, navigation wrapping, and page-wide overflow. Wide tables and code should scroll within their own containers.
+After an upgrade, run `pnpm --dir docs run check` and inspect every English and Japanese guide plus `/api` at desktop and mobile widths in light and dark themes. Check theme persistence, mobile menu and TOC controls, code copying, navigation wrapping, and page-wide overflow. Wide tables and code should scroll within their own containers.

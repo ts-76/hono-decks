@@ -105,14 +105,13 @@ npm run dev
 npm run build
 ```
 
-この連携には standalone compiler／client export を持つアダプターが必要です。
-新規インストールの既定値は `void-plugin-hono-jsx@^0.9.1` です。
-`--install` は、インストール済みの互換アダプターを維持します。
+新規導入では `void-plugin-hono-jsx@^0.14.0` と `@ts-76/hono-markdown@^0.3.0` を使用します。
+Void 1.2.1 のアプリでは 0.9 系アダプターを維持します。
 `--install` を省略する場合は、Markdown 用の任意 peer も必要です：
 `yaml@^2.9.1 shiki@^4.5.0 @shikijs/transformers@^4.5.0`。
 
 新しい導入では `@ts-76/hono-markdown` 0.2.1以降がパーサー2パッケージを自動導入します。利用者側で `markdown-exit`・`markdown-it-container` を追加する必要はありません。既存Void 1.1用の0.6アダプターでは従来のpeer依存をinitが補完します。
-動作確認した組み合わせは Node >=24.22.1 <25、Void 1.2.1、Vite 8.3.4、Hono 4.13.16 です。既存のVoid 1.1.11アプリでは互換性のある0.6アダプターを維持し、未導入の場合も0.6を選択します。0.9.1では[Void／Cloudflare依存の既知リスク](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md)が残ります。
+動作確認した組み合わせは Node >=24.22.1 <25、Void 1.21.1、Vite 8.4.6、Hono 4.13.28 です。既存のVoid 1.1.11アプリでは互換性のある0.6アダプターを維持し、未導入の場合も0.6を選択します。0.9.1では[Void／Cloudflare依存の既知リスク](https://github.com/ts-76/void-plugin-hono-jsx/blob/v0.9.1/docs/dependency-security.md)が残ります。
 
 `--install` は npm／pnpm／Yarn／Bun を packageManager または lockfile から判定し、
 不足する依存だけを追加します。互換性のない既存バージョンは自動更新せずエラーにします。
@@ -323,7 +322,7 @@ export default defineConfig({
 });
 ```
 
-pluginはVite起動前にcompileし、deck rootと`hono-decks.config.ts`をVite watcherへ登録します。再compileに成功すると、既存のislandを安全に識別できる場合は表示ページを再読み込みせずに内容を更新します。対応するprops・Markdownコンテキストの変更、別々のislandの並べ替え・追加・削除でも状態を維持し、現在のスライド・ステップを保ちます。islandの部品やその他のクライアントコードを編集すると、表示用iframeを再読み込みしてislandの状態をリセットします。viewerの枠は維持し、スライドとステップを復元します。同一islandの区別がつかない場合、アダプターが更新時の初期化に対応していない場合、取得に失敗した場合なども同じ動作になります。どちらの構成でも通常の`bun run dev`だけでauthoringできます。
+pluginはVite起動前にcompileし、deck rootと`hono-decks.config.ts`をVite watcherへ登録します。再compileに成功すると、既存のislandを安全に識別できる場合は表示ページを再読み込みせずに内容を更新します。対応するprops・Markdownコンテキストの変更、別々のislandの並べ替え・追加・削除でも状態を維持し、現在のスライド・ステップを保ちます。islandの部品やその他のクライアントコードを編集すると、表示用iframeを再読み込みしてislandの状態をリセットします。viewerの枠は維持し、スライドとステップを復元します。同一islandの区別がつかない場合、アダプターが更新時の初期化に対応していない場合、取得に失敗した場合なども同じ動作になります。どちらの構成でも通常の`pnpm run dev`だけでauthoringできます。
 
 ## Runtime configuration
 
@@ -402,6 +401,18 @@ decks/product/
 ```
 
 `components/index.tsx` は server-side JSX component、`components/client/index.tsx` は browser で hydrate する component です。`theme.css` はその deck だけに適用されます。 テーマ未指定時は白背景と濃い文字色を使います。配色を変える場合は `theme.css` で `--hono-decks-background` と `--hono-decks-color` を合わせて指定してください。1920 × 1080 の固定キャンバス内では `px` や `rem` を使います。`vw` / `vh` はブラウザのズームに応じて内容の配置も変えてしまいます。画像は compile 時に検出され、`mountPath` と slug を使った public URL に書き換えられます。
+
+island には、両方のファイルで同じ名前のエクスポートが必要です。`components/index.tsx` では、`client: true` とサーバー側で描画する `component` を持つオブジェクトをエクスポートします。
+
+~~~tsx
+// components/index.tsx
+import type { SlideComponentProps } from "hono-decks";
+
+export const Counter = {
+  client: true,
+  component: (props: SlideComponentProps) => <button type="button">{Number(props.initial ?? 0)}</button>,
+};
+~~~
 
 ## 既定スタイルを拡張する
 

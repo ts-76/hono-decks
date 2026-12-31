@@ -1,23 +1,33 @@
 version: 2
 
 updates:
-  - package-ecosystem: bun
-    directory: /
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /examples/minimal
+      - /examples/void
+      - /fixtures/hono-vite
+      - /fixtures/honox-vite
+      - /fixtures/remote-worker
+      - /fixtures/void-markdown
+    cooldown:
+      default-days: 3
     schedule:
       interval: weekly
       day: monday
       time: "09:00"
       timezone: Asia/Tokyo
     groups:
-      bun-minor-and-patch:
+      # Check the coordinator, release plugins and changelog preset as one unit.
+      release-tooling:
+        patterns:
+          - "semantic-release"
+          - "@semantic-release/*"
+          - "conventional-changelog-conventionalcommits"
+      pnpm-minor-and-patch:
         update-types:
           - minor
           - patch
-    ignore:
-      # The stable semantic-release notes generator uses writer 8, which supports preset 9.
-      - dependency-name: conventional-changelog-conventionalcommits
-        update-types:
-          - version-update:semver-major
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore(deps)"
