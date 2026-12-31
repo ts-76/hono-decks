@@ -48,7 +48,8 @@ const code = (steps: unknown, lines = 3) =>
     { "data-hono-decks-code-steps": typeof steps === "string" ? steps : JSON.stringify(steps) },
     Array.from({ length: lines }, () => new Node({ line: "" })),
   );
-const lit = (block: Node) => block.children.flatMap((line, i) => (line.hasAttribute("data-code-dimmed") ? [] : [i + 1]));
+const lit = (block: Node) =>
+  block.children.flatMap((line, i) => (line.hasAttribute("data-code-dimmed") ? [] : [i + 1]));
 
 function present(children: Node[]) {
   const slides = [new Node({ "data-transition": "none" }, children), new Node({ "data-transition": "none" })];
@@ -107,7 +108,11 @@ describe("stepped code blocks", () => {
     const block = code([[1], [2]]);
     const after = fire();
     const deck = present([before, block, after]);
-    const state = () => [!before.hasAttribute("data-fire-hidden"), lit(block)[0], !after.hasAttribute("data-fire-hidden")];
+    const state = () => [
+      !before.hasAttribute("data-fire-hidden"),
+      lit(block)[0],
+      !after.hasAttribute("data-fire-hidden"),
+    ];
     expect(state()).toEqual([false, 1, false]);
     deck.next();
     expect(state()).toEqual([true, 1, false]);
@@ -119,20 +124,23 @@ describe("stepped code blocks", () => {
     expect(deck.position()).toBe("2.0");
   });
 
-  it.each([{}, { "data-fire-at": "2" }])("starts after the fire around it has revealed it (%o)", (attributes) => {
-    const block = code([[1], [2]]);
-    const wrapper = fire(attributes, [block]);
-    const deck = present([wrapper]);
-    while (wrapper.hasAttribute("data-fire-hidden")) {
+  it.each<Record<string, string>>([{}, { "data-fire-at": "2" }])(
+    "starts after the fire around it has revealed it (%o)",
+    (attributes) => {
+      const block = code([[1], [2]]);
+      const wrapper = fire(attributes, [block]);
+      const deck = present([wrapper]);
+      while (wrapper.hasAttribute("data-fire-hidden")) {
+        expect(lit(block)).toEqual([1]);
+        deck.next();
+      }
       expect(lit(block)).toEqual([1]);
       deck.next();
-    }
-    expect(lit(block)).toEqual([1]);
-    deck.next();
-    expect(lit(block)).toEqual([2]);
-    deck.next();
-    expect(deck.position()).toBe("2.0");
-  });
+      expect(lit(block)).toEqual([2]);
+      deck.next();
+      expect(deck.position()).toBe("2.0");
+    },
+  );
 
   it("ignores a malformed step list", () => {
     const deck = present([code("not json")]);

@@ -29,7 +29,8 @@ import { emitModuleDecksRouter } from "./mdx/emit";
 import { resolveLinkCardMetadataByUrl } from "./mdx/ogp";
 import type { LinkCardOgpMetadata } from "./mdx/ogp";
 import { remarkCodeHighlight, remarkDeckSyntax, remarkTwoColumns } from "./mdx/syntax";
-import type { SyntaxWarning } from "./mdx/syntax";
+import type { CodeHighlightContext } from "./mdx/syntax";
+import { resolveCodeFile, selectCode } from "./mdx/code-file";
 
 export type { LinkCardOgpMetadata } from "./mdx/ogp";
 
@@ -43,6 +44,8 @@ export interface CompileMdxModuleDecksInput {
   clientComponentIds?: Record<string, Record<string, string>>;
   themeStyles?: Record<string, DeckThemeStyleEntry>;
   resolveOgp?(this: void, url: string): Promise<LinkCardOgpMetadata | undefined>;
+  /** Called with each file loaded by a code block, relative to `cwd`, even when it is missing. */
+  onCodeFile?(this: void, path: string): void;
   readText(path: string): Promise<string>;
   readBinary?(path: string): Promise<Uint8Array>;
 }
@@ -142,6 +145,7 @@ async function compileMdxModuleDeck(
       resolveOgp: input.resolveOgp,
       layout: slideMeta.layout,
       warn: (warning) => warnings.push({ ...warning, slideIndex: index }),
+      readCode: (reference) => readCodeFile(input, entry.sourcePath, reference),
     });
 
     slideModules.push({
@@ -203,10 +207,9 @@ async function compileMdxModule(
   source: string,
   sourcePath: string,
   slideIndex: number,
-  options: {
+  options: CodeHighlightContext & {
     resolveOgp: CompileMdxModuleDecksInput["resolveOgp"];
     layout?: string;
-    warn(warning: SyntaxWarning): void;
   },
 ): Promise<string> {
   try {
@@ -224,7 +227,7 @@ async function compileMdxModule(
             remarkDirective,
             remarkDeckSyntax({ linkCardMetadata }),
             ...(options.layout === "two-cols" ? [remarkTwoColumns] : []),
-            [remarkCodeHighlight, { warn: options.warn }],
+            [remarkCodeHighlight, options],
           ],
         },
       ),
@@ -237,6 +240,19 @@ async function compileMdxModule(
       "mdx-compile-error",
     );
   }
+}
+
+async function readCodeFile(input: CompileMdxModuleDecksInput, deckPath: string, reference: string): Promise<string> {
+  const file = resolveCodeFile(reference, deckPath);
+  input.onCodeFile?.(file.path);
+  let source: string;
+  try {
+    source = await input.readText(file.path);
+  } catch (error) {
+    if ((error as { code?: string }).code !== "ENOENT") throw error;
+    throw new Error(`Code file "${file.path}" was not found.`);
+  }
+  return selectCode(source, file);
 }
 
 export function extractDeckPrelude(source: string): { prelude: string; body: string } {

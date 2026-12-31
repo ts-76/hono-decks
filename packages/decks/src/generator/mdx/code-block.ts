@@ -6,12 +6,23 @@ export type CodeStep = number[] | "all";
 
 export interface CodeOptions {
   title?: string;
+  /** Existing file to show instead of the block's own text. */
+  file?: string;
   steps?: CodeStep[];
   /** Fence options that have no effect, for author warnings. */
   unsupported: string[];
 }
 
 const OPTION = /\{([^}]*)\}|([A-Za-z][\w-]*)=(?:"([^"]*)"|'([^']*)'|([^\s{}]+))|[^\s{}]+/g;
+
+/** Splits a fence's info string. The language may be left out: ` ```title="notes" `. */
+export function splitCodeInfo(
+  lang: string | null | undefined,
+  meta: string | null | undefined,
+): { lang?: string; meta: string } {
+  if (lang && /^(?:\{|[A-Za-z][\w-]*=)/.test(lang)) return { meta: [lang, meta].filter(Boolean).join(" ") };
+  return { ...(lang ? { lang } : {}), meta: meta ?? "" };
+}
 
 /** Reads the text after a fence language: `{2-3|5|all} title="server.ts"`. */
 export function parseCodeOptions(meta: string | null | undefined): CodeOptions {
@@ -25,6 +36,8 @@ export function parseCodeOptions(meta: string | null | undefined): CodeOptions {
       else options.unsupported.push(text);
     } else if ((name === "title" || name === "filename") && value) {
       options.title = value;
+    } else if (name === "file" && value) {
+      options.file = value;
     } else {
       options.unsupported.push(text);
     }
@@ -57,8 +70,8 @@ export function parseCodeSteps(value: string): CodeStep[] | undefined {
 
 export function codeOptionHint(option: string): string {
   if (option.startsWith("{")) return "Use line numbers such as {2}, {2-3,7}, or steps such as {2-3|5|all}.";
-  const near = closestName(option.replace(/=.*$/, ""), ["title", "filename"]);
-  return near ? `Did you mean ${near}="…"?` : 'Supported options are line numbers in braces and title="…".';
+  const near = closestName(option.replace(/=.*$/, ""), ["title", "filename", "file"]);
+  return near ? `Did you mean ${near}="…"?` : 'Supported options are line numbers in braces, title="…", and file="…".';
 }
 
 /** The largest line used by `steps` that the code does not have. */

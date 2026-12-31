@@ -28,6 +28,7 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
   let projectRoot = process.cwd();
   let configPath = resolve(projectRoot, options.configFile ?? DEFAULT_DECKS_CONFIG_FILE);
   let configDependencies = new Set<string>();
+  let codeFiles = new Set<string>();
   let deckRoot = resolve(projectRoot, "decks");
   let resolvedConfig: ResolvedConfig | undefined;
   let server: ViteDevServer | undefined;
@@ -44,7 +45,7 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
 
   const syncWatchedPaths = async (): Promise<void> => {
     if (!server) return;
-    const next = new Set([deckRoot, configPath, ...configDependencies]);
+    const next = new Set([deckRoot, configPath, ...configDependencies, ...codeFiles]);
     const removed = [...watchedPaths].filter((path) => !next.has(path));
     if (removed.length > 0) server.watcher.unwatch(removed);
     server.watcher.add([...next]);
@@ -55,6 +56,7 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
     const loaded = await loadDecksConfig({ cwd: projectRoot, configFile: options.configFile });
     configDependencies = new Set(loaded.dependencies);
     await syncWatchedPaths();
+    const loadedCodeFiles = new Set<string>();
     const compiled = await compileDeckModules({
       cwd: projectRoot,
       root: loaded.root,
@@ -64,7 +66,14 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
       markdown: loaded.config.build?.markdown,
       refreshOgp: options.refreshOgp,
       liveReloadPath: resolvedConfig?.command === "serve" ? eventsPath : undefined,
+      onCodeFile: (path) => loadedCodeFiles.add(resolve(projectRoot, path)),
+    }).catch(async (error: unknown) => {
+      // Keep watching everything involved, so fixing any of the files recompiles.
+      codeFiles = new Set([...codeFiles, ...loadedCodeFiles]);
+      await syncWatchedPaths();
+      throw error;
     });
+    codeFiles = loadedCodeFiles;
     // Publish only an explicitly configured data cache. Generated code stays in
     // memory, and a failed compilation keeps the previous complete module map.
     if (compiled.cacheFile) await publishGeneratedFiles([compiled.cacheFile]);
@@ -127,7 +136,12 @@ export function honoDecks(options: HonoDecksViteOptions = {}): Plugin {
   const onWatcherEvent = (event: string, path: string): void => {
     if (event !== "add" && event !== "change" && event !== "unlink") return;
     const absolutePath = resolve(projectRoot, path);
-    if (absolutePath === configPath || configDependencies.has(absolutePath) || isWithin(deckRoot, absolutePath))
+    if (
+      absolutePath === configPath ||
+      configDependencies.has(absolutePath) ||
+      codeFiles.has(absolutePath) ||
+      isWithin(deckRoot, absolutePath)
+    )
       scheduleCompile();
   };
 

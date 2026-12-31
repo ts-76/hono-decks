@@ -6,6 +6,7 @@ import {
   lineBeyondCode,
   parseCodeOptions,
   parseCodeSteps,
+  splitCodeInfo,
   type CodeStep,
 } from "./code-block";
 import type { LinkCardOgpMetadata } from "./ogp";
@@ -68,10 +69,14 @@ export interface SyntaxWarning {
   hint?: string;
 }
 
-export function remarkCodeHighlight(input: { warn?: (warning: SyntaxWarning) => void } = {}) {
-  return async (tree: MarkdownNode) => {
-    await highlightMarkdownNode(tree, input.warn ?? (() => {}));
-  };
+export interface CodeHighlightContext {
+  warn(warning: SyntaxWarning): void;
+  /** Returns the code selected by a fence's `file` option. */
+  readCode(reference: string): Promise<string>;
+}
+
+export function remarkCodeHighlight(context: CodeHighlightContext) {
+  return (tree: MarkdownNode) => highlightMarkdownNode(tree, context);
 }
 
 function transformDeckSyntaxChildren(
@@ -366,11 +371,15 @@ function toYoutubeEmbedUrl(value: string): string {
   }
 }
 
-async function highlightMarkdownNode(node: MarkdownNode, warn: (warning: SyntaxWarning) => void): Promise<void> {
+async function highlightMarkdownNode(node: MarkdownNode, context: CodeHighlightContext): Promise<void> {
+  const { warn } = context;
   if (node.type === "code") {
-    const code = typeof node.value === "string" ? node.value : "";
-    const lang = typeof node.lang === "string" && node.lang ? node.lang : undefined;
-    const { title, steps, unsupported } = parseCodeOptions(node.meta);
+    const info = splitCodeInfo(node.lang, node.meta);
+    const { title, file, steps, unsupported } = parseCodeOptions(info.meta);
+    const lang = info.lang ?? (file && /\.([A-Za-z0-9]+)(?:#.*)?$/.exec(file)?.[1]);
+    const written = typeof node.value === "string" ? node.value : "";
+    if (file && written.trim()) throw new Error(`A code block with file="${file}" must be empty.`);
+    const code = file ? await context.readCode(file) : written;
     for (const option of unsupported) {
       warn({
         code: "unsupported-code-option",
@@ -416,7 +425,7 @@ async function highlightMarkdownNode(node: MarkdownNode, warn: (warning: SyntaxW
   }
 
   if (!Array.isArray(node.children)) return;
-  await Promise.all(node.children.map((child) => highlightMarkdownNode(child, warn)));
+  await Promise.all(node.children.map((child) => highlightMarkdownNode(child, context)));
 }
 
 /**
