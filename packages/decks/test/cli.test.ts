@@ -154,8 +154,8 @@ layuot: two-cols
 
       expect(result.exitCode).toBe(0);
       expect(stderr).toEqual([
-        'warning: decks/intro/deck.mdx: Unknown deck frontmatter key "transiton" is preserved in meta. [unknown-frontmatter-key]',
-        'warning: decks/intro/deck.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]',
+        'warning: decks/intro/deck.mdx: Unknown deck frontmatter key "transiton" is preserved in meta. Did you mean "transition"? [unknown-frontmatter-key]',
+        'warning: decks/intro/deck.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. Did you mean "layout"? [unknown-frontmatter-key]',
       ]);
     } finally {
       await rm(cwd, { recursive: true, force: true });

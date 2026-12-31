@@ -71,11 +71,16 @@ export async function compileDecks(input: CompileDecksInput): Promise<CompileDec
 }
 
 /** Shared by file output and Vite's in-memory module graph. Does not write files. */
-export async function compileDeckModules(input: CompileDecksInput): Promise<DeckModuleCompilation> {
+export async function compileDeckModules(
+  input: CompileDecksInput,
+  include: (slug: string) => boolean = () => true,
+): Promise<DeckModuleCompilation> {
   const out = normalizeRelativePath(input.out, "Output directory");
   const root = normalizeDeckRoot(input.root);
   const paths = await listFiles(input.cwd, join(input.cwd, root));
-  const resolved = resolveDeckFiles(paths, root, { markdown: Boolean(input.markdown) });
+  const resolved = resolveDeckFiles(paths, root, { markdown: Boolean(input.markdown) }).filter((deck) =>
+    include(deck.slug),
+  );
   const componentModulePaths = Object.fromEntries(
     resolved.flatMap((deck) => {
       const path = deck.kind === "directory" ? findComponentModule(paths, root, deck.slug) : undefined;
@@ -297,7 +302,7 @@ async function buildDeckManifestFromPaths(input: {
   });
 }
 
-function findComponentModule(paths: string[], root: string, slug: string): string | undefined {
+export function findComponentModule(paths: string[], root: string, slug: string): string | undefined {
   const base = `${normalizePath(root).replace(/\/$/, "")}/${slug}/components/index`;
   return paths.find((path) => {
     const normalized = normalizePath(path);
@@ -310,7 +315,7 @@ function findComponentModule(paths: string[], root: string, slug: string): strin
   });
 }
 
-function findClientEntryModule(
+export function findClientEntryModule(
   paths: string[],
   root: string,
   slug: string,
