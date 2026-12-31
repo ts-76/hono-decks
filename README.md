@@ -395,13 +395,13 @@ This credentialed check requires a deployed or remote-bound Worker and is not pa
 
 For repeatable credentialed validation, configure the protected `browser-run-smoke` environment with the `HONO_DECKS_BROWSER_RUN_ORIGIN` environment variable and `HONO_DECKS_BROWSER_RUN_TOKEN` secret, restrict it to `main`, and trigger the `Browser Run smoke` workflow manually. This workflow calls the real `/export.pdf` route and uploads the returned PDFs; it does not install or invoke a local browser.
 
-The command block below mirrors the checks and release command that GitHub Actions runs after the merge; do not treat `pnpm run release` as part of the pre-merge browser/PDF gate.
+The command block below mirrors the checks and release command that GitHub Actions runs after the merge; do not treat the release command as part of the pre-merge browser/PDF gate.
 
 ```bash
 vp install --frozen-lockfile
 vp run verify
 vp run smoke:package:compat
-pnpm run release
+node node_modules/semantic-release/bin/semantic-release.js
 ```
 
 For a new baseline, first publish the exact version in `packages/decks/package.json` and create the matching annotated tag before enabling publication. `npm publish` requires an npm account login and 2FA. Configure GitHub Actions as a Trusted Publisher in the npm settings for the `hono-decks` package:
