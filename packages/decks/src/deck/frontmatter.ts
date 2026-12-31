@@ -300,32 +300,34 @@ function parseFrontmatterAttrs(source: string): Record<string, unknown> {
 
     const key = match[1];
     const value = match[2];
-    if (value === "|") {
-      const block: string[] = [];
-      index += 1;
-      while (index < lines.length && /^\s+/.test(lines[index])) {
-        block.push(lines[index].trim());
-        index += 1;
-      }
-      index -= 1;
-      attrs[key] = block.join("\n").trim();
-      continue;
-    }
-    if (value.trim() === "") {
-      const nested: string[] = [];
-      index += 1;
-      while (index < lines.length && /^\s+/.test(lines[index])) {
-        nested.push(lines[index]);
-        index += 1;
-      }
-      index -= 1;
-      attrs[key] = parseNestedFrontmatterValue(nested);
+    const isBlockText = /^\|[-+]?$/.test(value.trim());
+    if (isBlockText || value.trim() === "") {
+      const block = takeIndentedLines(lines, index + 1);
+      index += block.length;
+      attrs[key] = isBlockText ? dedent(block) : parseNestedFrontmatterValue(block);
       continue;
     }
     attrs[key] = parseScalar(value);
   }
 
   return attrs;
+}
+
+/** Lines belonging to the key above. As in YAML, a blank line does not end the value. */
+function takeIndentedLines(lines: string[], start: number): string[] {
+  let end = start;
+  while (end < lines.length && (lines[end]!.trim() === "" || /^\s/.test(lines[end]!))) end += 1;
+  return lines.slice(start, end);
+}
+
+/** Removes the indentation shared by every line, keeping paragraphs and nested lists intact. */
+function dedent(lines: string[]): string {
+  const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
+  const indent = Math.min(...indents);
+  return lines
+    .map((line) => line.slice(indent).trimEnd())
+    .join("\n")
+    .replace(/^\n+|\n+$/g, "");
 }
 
 function isFrontmatterStart(lines: string[], index: number): boolean {
