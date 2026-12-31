@@ -2,7 +2,7 @@
 
 Void のルートから hono-decks を配信し、トップページに同一オリジンの iframe でスライドを埋め込みます。公開先は `https://void.hono-decks.com` です。`https://hono-decks.com` のドキュメントからも埋め込めます。
 
-ソースは [hono-decks の examples/void](https://github.com/ts-76/hono-decks/tree/main/examples/void) で管理します。hono-decks 2.3.2を使用し、既存のWorkerとドメイン、公開URLを維持します。
+ソースは [hono-decks の examples/void](https://github.com/ts-76/hono-decks/tree/main/examples/void) で管理します。hono-decks 2.5.0を使用し、既存のWorkerとドメイン、公開URLを維持します。
 
 ## 起動と確認
 
