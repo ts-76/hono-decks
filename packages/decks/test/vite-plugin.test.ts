@@ -41,7 +41,7 @@ describe("honoDecks Vite plugin", () => {
         logger: { info() {}, warn: (message: string) => warnings.push(message), error() {} },
       });
       expect(warnings).toEqual([
-        '[hono-decks] decks/intro.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]',
+        '[hono-decks] decks/intro.mdx (slide 2): Unknown slide frontmatter key "layuot" is preserved in meta. Did you mean "layout"? [unknown-frontmatter-key]',
       ]);
     } finally {
       await rm(cwd, { recursive: true, force: true });

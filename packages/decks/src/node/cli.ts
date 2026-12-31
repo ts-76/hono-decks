@@ -4,6 +4,8 @@ import { join, relative } from "node:path";
 import { compileDecks } from "./index";
 import { loadDecksConfig } from "./config";
 import { formatDeckWarnings } from "../deck/warnings";
+import { checkDecks, formatDiagnostics } from "./check-decks";
+import type { CheckDecksResult } from "./check-decks";
 import { dirname, normalizePath } from "./path-utils";
 
 export interface RunHonoDecksCliInput {
@@ -32,6 +34,12 @@ interface CompileCommandOptions {
   refreshOgp?: boolean;
 }
 
+interface CheckCommandOptions {
+  configFile?: string;
+  json?: boolean;
+  strict?: boolean;
+}
+
 interface InitCommandOptions {
   configFile?: string;
   out?: string;
@@ -45,6 +53,7 @@ const USAGE = `Usage:
   hono-decks init [--config <file>] [--out <file>]
   hono-decks init --framework <hono|honox|void> [--config <file>] [--entry <file>] [--install [--adapter <spec>]]
   hono-decks compile [--config <file>] [--watch] [--refresh-ogp]
+  hono-decks check [--config <file>] [--json] [--strict]
 
 Commands:
   init      Create decks/config.ts, the app-owned decks/index.ts, and a sample deck.
@@ -53,10 +62,14 @@ Commands:
             With --framework, the existing
             Vite config gets the honoDecks() plugin and no compile step is needed.
   compile   Compile decks to the build.outDir from the config. Alias: build.
+  check     Report problems in every deck, with hints, without writing files.
+            Exits 1 when a deck does not compile.
 
 Options:
-  --config <file>          Config file. init: decks/config.ts; compile: package metadata or hono-decks.config.ts
+  --config <file>          Config file. init: decks/config.ts; compile, check: package metadata or hono-decks.config.ts
   --out <file>             init: app-owned decks module. Default: decks/index.ts
+  --json                   check: print the result as JSON.
+  --strict                 check: also exit 1 on warnings.
   --framework <name>       init: integrate with an existing Vite app (hono, honox, or void).
   --entry <file>           init --framework hono: Hono app entry. Default: auto-detect.
   --install                init --framework void: install missing dependencies.
@@ -76,6 +89,7 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
   }
 
   if (command === "init") return runInitCommand(input, args, stdout, stderr);
+  if (command === "check") return runCheckCommand(input, args, stdout, stderr);
   if (command !== "compile" && command !== "build") {
     stderr(`Unknown command: ${command}`);
     stderr(USAGE);
@@ -120,6 +134,43 @@ export async function runHonoDecksCli(input: RunHonoDecksCliInput): Promise<RunH
     stderr(error instanceof Error ? error.message : String(error));
     return { exitCode: 1 };
   }
+}
+
+async function runCheckCommand(
+  input: RunHonoDecksCliInput,
+  args: string[],
+  stdout: (line: string) => void,
+  stderr: (line: string) => void,
+): Promise<RunHonoDecksCliResult> {
+  const parsed = parseCheckArgs(args);
+  if (parsed.help) {
+    stdout(USAGE);
+    return { exitCode: 0 };
+  }
+  if (parsed.error) {
+    stderr(parsed.error);
+    stderr(USAGE);
+    return { exitCode: 1 };
+  }
+
+  let result: CheckDecksResult;
+  try {
+    const loaded = await loadDecksConfig({ cwd: input.cwd, configFile: parsed.options.configFile });
+    result = await checkDecks({
+      cwd: input.cwd,
+      root: loaded.root,
+      mountPath: loaded.config.mountPath,
+      ogpCacheFile: loaded.ogpCacheFile,
+      markdown: loaded.config.build?.markdown,
+    });
+  } catch (error) {
+    // Keep JSON output parseable when no deck could be checked at all.
+    const message = error instanceof Error ? error.message : String(error);
+    result = { ok: false, decks: [], diagnostics: [{ severity: "error", code: "check-failed", message }] };
+  }
+  if (parsed.options.json) stdout(JSON.stringify(result, null, 2));
+  else for (const line of formatDiagnostics(result)) stdout(line);
+  return { exitCode: !result.ok || (parsed.options.strict && result.diagnostics.length > 0) ? 1 : 0 };
 }
 
 async function watchAndCompile(
@@ -248,6 +299,23 @@ function parseCompileArgs(args: string[]): { options: CompileCommandOptions; err
       continue;
     }
     return { options, error: `Unknown option: ${arg}` };
+  }
+  return { options };
+}
+
+function parseCheckArgs(args: string[]): { options: CheckCommandOptions; error?: string; help?: boolean } {
+  const options: CheckCommandOptions = {};
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--help" || arg === "-h") return { options, help: true };
+    if (arg === "--json") options.json = true;
+    else if (arg === "--strict") options.strict = true;
+    else if (arg === "--config") {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) return { options, error: `Missing value for ${arg}` };
+      options.configFile = value;
+      index += 1;
+    } else return { options, error: `Unknown option: ${arg}` };
   }
   return { options };
 }

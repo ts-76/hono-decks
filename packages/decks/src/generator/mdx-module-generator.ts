@@ -231,7 +231,7 @@ async function compileMdxModule(
   }
 }
 
-function extractDeckPrelude(source: string): { prelude: string; body: string } {
+export function extractDeckPrelude(source: string): { prelude: string; body: string } {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const prelude: string[] = [];
   let cursor = 0;

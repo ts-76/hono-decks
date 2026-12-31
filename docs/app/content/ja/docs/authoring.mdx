@@ -196,6 +196,20 @@ cf のサンプルでは `build.devReload` を有効にしています。開発�
 
 Wranglerを直接使う場合のライブリロードはWranglerの動作に従います。CLIのファイル生成を単独で確認するときは`npx hono-decks compile`を実行します。コンパイルエラーには対象ファイルとスライド番号が表示されます。
 
+### 公開前にデッキを検査する
+
+`hono-decks check` は、すべてのデッキをメモリ上でコンパイルし、問題点を直し方のヒント付きで一覧表示します。ファイルは書き出しません。フロントマターの打ち間違い、見つからない画像や公開対象外の画像、未定義のコンポーネント、クリックに反応しない island を検出します。
+
+```text
+decks/launch/deck.mdx
+  slide 2  warning  Unknown slide frontmatter key "layuot" is preserved in meta. [unknown-frontmatter-key]
+    Hint: Did you mean "layout"?
+
+Checked 1 deck: 0 errors, 1 warning.
+```
+
+コンパイルできないデッキがあると終了コードは 1 です。`--strict` を付けると警告でも 1 になります。`--json` はスクリプトやコーディングエージェント向けに `ok`、`decks`、`diagnostics` を出力します。コンポーネントの実行やレイアウトの計測は行いません。`createDecks({ components })` で渡したコンポーネントは未定義として報告します。
+
 ### 開発中のはみ出し警告
 
 開発時は表示中のスライドを検査し、1920 × 1080 のキャンバスからはみ出す要素や、`overflow: hidden` / `clip` で切れる内容を警告パネルと枠線で示します。スライドの切り替え、画面サイズ変更、画像・フォントの読み込み、ライブ更新後に再検査します。

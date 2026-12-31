@@ -1,4 +1,5 @@
 import { parseDuration } from "./duration";
+import { closestName } from "../shared/suggest";
 import { CompileError, SLIDE_TRANSITIONS } from "./model";
 import type { CompiledDeck, DeckFrontmatter, SlideFrontmatter, SlideTransition, TalkTimerDisplay } from "./model";
 
@@ -32,6 +33,42 @@ export const FIRST_SLIDE_FRONTMATTER_KEYS = [
   "image-alt",
   "time",
 ] as const;
+
+const DECK_FRONTMATTER_KEYS = [
+  "title",
+  "description",
+  "author",
+  "date",
+  "tags",
+  "theme",
+  "transition",
+  "transitionDuration",
+  "transitionEasing",
+  "assets",
+  "draft",
+  "presenter",
+  "duration",
+  "timer",
+] as const;
+
+const SLIDE_FRONTMATTER_KEYS = [
+  ...FIRST_SLIDE_FRONTMATTER_KEYS,
+  "title",
+  "transition",
+  "transitionDuration",
+  "transitionEasing",
+  "appendix",
+] as const;
+
+function unknownKeyHint(key: string, scope: "deck" | "slide"): string | undefined {
+  const deckKeys: readonly string[] = DECK_FRONTMATTER_KEYS;
+  const slideKeys: readonly string[] = SLIDE_FRONTMATTER_KEYS;
+  if (scope === "slide" && deckKeys.includes(key)) return `Move "${key}" to the deck's opening frontmatter.`;
+  if (scope === "deck" && slideKeys.includes(key)) return `Move "${key}" to the slide's frontmatter.`;
+  const known = scope === "deck" ? [...deckKeys, ...FIRST_SLIDE_FRONTMATTER_KEYS] : slideKeys;
+  const near = closestName(key, known);
+  return near ? `Did you mean "${near}"?` : undefined;
+}
 
 /**
  * Splits the opening frontmatter into deck metadata and first-slide metadata, so
@@ -171,9 +208,11 @@ export function addUnknownFrontmatterWarnings(
   slideIndex?: number,
 ): void {
   for (const key of Object.keys(meta)) {
+    const hint = unknownKeyHint(key, scope);
     warnings.push({
       code: "unknown-frontmatter-key",
       message: `Unknown ${scope} frontmatter key "${key}" is preserved in meta.`,
+      ...(hint ? { hint } : {}),
       ...(slideIndex !== undefined ? { slideIndex } : {}),
     });
   }
@@ -365,9 +404,11 @@ function takeKnownStringWithWarning<const T extends string>(
   delete attrs[key];
   if (value === undefined) return undefined;
   if (typeof value === "string" && values.includes(value as T)) return value as T;
+  const near = typeof value === "string" ? closestName(value, values) : undefined;
   warnings.push({
     code,
     message: `Unknown ${key} value "${formatFrontmatterValue(value)}"; using ${fallback}.`,
+    hint: near ? `Did you mean "${near}"?` : `Use one of: ${values.join(", ")}.`,
     ...(slideIndex !== undefined ? { slideIndex } : {}),
   });
   return fallback;

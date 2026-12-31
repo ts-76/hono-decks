@@ -170,8 +170,9 @@ Correct: use `:::fire` and define project-specific classes explicitly in `theme.
 
 After changes:
 
-1. Run the application build; use `hono-decks compile` explicitly for the CLI/file workflow.
-2. Run the application's typecheck and tests.
-3. Open the viewer and check every slide at 16:9 for readable text and overflow.
-4. Check presentation, presenter, print, embed, export, or OGP routes that the change affects.
-5. Verify production policies for drafts, presenter access, CSP `frame-ancestors`, and export authorization.
+1. Run `hono-decks check --json` and fix every diagnostic, using its `hint`. Repeat until none remain, except components the application passes to `createDecks({ components })`.
+2. Run the application build; use `hono-decks compile` explicitly for the CLI/file workflow.
+3. Run the application's typecheck and tests.
+4. Open the viewer and check every slide at 16:9 for readable text and overflow.
+5. Check presentation, presenter, print, embed, export, or OGP routes that the change affects.
+6. Verify production policies for drafts, presenter access, CSP `frame-ancestors`, and export authorization.
