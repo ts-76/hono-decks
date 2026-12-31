@@ -1,5 +1,6 @@
 import type { Env } from "hono";
 import type { AssetRef, CompiledDeck, DeckEntry, DeckManifest, DeckSource } from "../deck/model";
+import { matchesAssetPath } from "../shared/path-text";
 
 export function manifestDeckSource<E extends Env = any>(manifest: DeckManifest): DeckSource<E> {
   const etags = new WeakMap<AssetRef, Promise<string | undefined>>();
@@ -54,8 +55,7 @@ function findLocalAsset(assets: AssetRef[], slug: string, assetPath: string): As
   const normalized = assetPath.replace(/^\/+/, "");
   return assets.find((asset) => {
     if (asset.type !== "local") return false;
-    const suffix = `/${slug}/assets/${normalized}`;
-    return asset.publicPath.endsWith(suffix);
+    return matchesAssetPath(asset.publicPath, slug, normalized);
   });
 }
 
