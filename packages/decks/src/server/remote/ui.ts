@@ -162,9 +162,8 @@ export function renderRemoteScript(
   });
   if (mode === 'viewer') {
     toggle?.addEventListener('click', () => { following = !following; showFollow(); if (following) apply(live); });
-    document.addEventListener('click', event => { if (event.target.closest('[data-action="next"],[data-action="previous"],[data-action="goTo"],[data-hono-decks-mobile-action]')) pause(); }, true);
-    document.addEventListener('keydown', event => { if (['ArrowLeft','ArrowRight',' '].includes(event.key)) pause(); }, true);
-    frame?.addEventListener('load', () => { try { const doc = frame.contentDocument; doc?.addEventListener('keydown', pause, true); doc?.addEventListener('touchstart', pause, true); } catch {} if (following) apply(live); });
+    document.addEventListener('hono-decks:navigate', pause);
+    frame?.addEventListener('load', () => { try { frame.contentDocument?.addEventListener('touchstart', pause, true); } catch {} if (following) apply(live); });
     showFollow();
   }
   const copyButton = document.querySelector('[data-remote-copy]');

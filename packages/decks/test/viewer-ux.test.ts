@@ -15,6 +15,7 @@ function keyboard() {
     }
   }
   const commands: unknown[][] = [];
+  const navigations: string[] = [];
   const listeners = new Map<string, (event: any) => void>();
   const iframe = {
     src: "https://example.test/render",
@@ -27,6 +28,7 @@ function keyboard() {
     removeAttribute() {},
     getAttribute: () => null,
     addEventListener() {},
+    dispatchEvent: ({ type }: Event) => navigations.push(type),
     querySelectorAll: () => [],
     querySelector: (selector: string) => (selector === "iframe" ? iframe : null),
   };
@@ -43,6 +45,7 @@ function keyboard() {
     window,
     document,
     AbortController,
+    CustomEvent,
     HTMLElement: Element,
     URL,
     setTimeout,
@@ -50,6 +53,7 @@ function keyboard() {
   });
   return {
     commands,
+    navigations,
     element: () => new Element(),
     key: (key: string, extra = {}) => {
       const preventDefault = vi.fn();
@@ -82,6 +86,18 @@ describe("viewer UX", () => {
     editable.editable = true;
     v.key("ArrowRight", { target: editable });
     expect(v.commands).toHaveLength(8);
+  });
+
+  it("announces navigation from every key that moves, and only from those", () => {
+    const v = keyboard();
+    for (const key of ["PageDown", "PageUp", "Home", "End", "ArrowRight", " "]) v.key(key);
+    expect(v.navigations).toEqual(Array(6).fill("hono-decks:navigate"));
+    v.key("2");
+    expect(v.navigations).toHaveLength(6);
+    v.key("Enter");
+    expect(v.navigations).toHaveLength(7);
+    for (const key of ["Escape", "Enter", "x", "Shift"]) v.key(key);
+    expect(v.navigations).toHaveLength(7);
   });
   it.each([true, false])("renders TOC and nonce with autoHide %s", async (autoHide) => {
     const app = new Hono();
