@@ -5,6 +5,10 @@
   body[data-hono-decks-overview] {
     background: #eceef2;
     color: #16181d;
+  }
+  /* Set the page's own text here, not on body: thumbnails must inherit the deck's font and size. */
+  .hono-decks-overview-header,
+  .hono-decks-overview-card {
     font:
       14px/1.45 Inter,
       ui-sans-serif,
@@ -239,6 +243,9 @@ body[data-hono-decks-overview] .hono-decks-overview-thumb [data-hono-decks-fire]
   opacity: 1;
   transform: none;
   filter: none;
+}
+body[data-hono-decks-overview] .hono-decks-overview-thumb [data-hono-decks-code-steps] .line {
+  opacity: 1;
 }
 body[data-hono-decks-overview] .hono-decks-overview-thumb .hono-decks-embed-viewport iframe,
 body[data-hono-decks-overview] .hono-decks-overview-thumb .hono-decks-tweet-embed iframe,

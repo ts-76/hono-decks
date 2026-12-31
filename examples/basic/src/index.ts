@@ -30,11 +30,13 @@ app.use(
     fallbackLanguage: "en",
   }),
 );
+// #region robots
 app.use("*", async (c, next) => {
   await next();
   c.header("X-Robots-Tag", robotsPolicy);
 });
 app.get("/robots.txt", (c) => c.text(robotsText));
+// #endregion
 app.get("/", async (c) => c.html(renderHomePage(await decks.source.listDecks(c), getLocale(c))));
 app.get(`${decks.mountPath}/:slug/about`, decks.context(), (c) =>
   c.html(

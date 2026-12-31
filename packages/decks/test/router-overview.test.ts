@@ -1,3 +1,4 @@
+import { overview } from "../src/renderer/style-bundle.js";
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
 import type { CompiledDeck } from "../src/deck/model";
@@ -74,5 +75,13 @@ describe("deck overview page", () => {
 
     const configured = configureDecks({ mountPath: "/talks", decks: [threeSlides] });
     expect(configured.paths("deck1").overview).toBe("/talks/deck1/overview");
+  });
+
+  it("leaves the deck's font alone, because thumbnails inherit from body", () => {
+    const rules = [...overview.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) =>
+      /(?:^|;)font(?:-size|-family)?:/.test(body!),
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, selector] of rules) expect(selector).toContain(".hono-decks-overview-");
   });
 });

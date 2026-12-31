@@ -55,6 +55,7 @@
 }
 
 .layout-code pre,
+.layout-code .hono-decks-diagram,
 .layout-code .hono-decks-code-block {
   grid-column: 2;
   grid-row: 1;

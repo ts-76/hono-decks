@@ -44,6 +44,11 @@ export interface CompileDecksInput extends BuildDeckManifestFromFileSystemInput 
   ogpCacheFile?: string;
   refreshOgp?: boolean;
   resolveOgp?(this: void, url: string): Promise<LinkCardOgpMetadata | undefined>;
+  /**
+   * Called with each file that a code block loads with `file="…"`, relative to
+   * `cwd`. Missing files are included, so watchers can wait for them.
+   */
+  onCodeFile?(this: void, path: string): void;
 }
 
 /** Build information only; render using createDecks() from routerModulePath. */
@@ -119,6 +124,7 @@ export async function compileDeckModules(
     clientComponentIds,
     themeStyles,
     resolveOgp: ogpCache.resolveOgp,
+    onCodeFile: input.onCodeFile,
     readText: (path) => readFile(join(input.cwd, path), "utf8"),
     readBinary: (path) => readFile(join(input.cwd, path)),
   });

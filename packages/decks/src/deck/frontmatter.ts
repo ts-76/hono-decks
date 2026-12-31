@@ -1,4 +1,5 @@
 import { parseDuration } from "./duration";
+import { dedent } from "../shared/dedent";
 import { closestName } from "../shared/suggest";
 import { CompileError, SLIDE_TRANSITIONS } from "./model";
 import type { CompiledDeck, DeckFrontmatter, SlideFrontmatter, SlideTransition, TalkTimerDisplay } from "./model";
@@ -318,16 +319,6 @@ function takeIndentedLines(lines: string[], start: number): string[] {
   let end = start;
   while (end < lines.length && (lines[end]!.trim() === "" || /^\s/.test(lines[end]!))) end += 1;
   return lines.slice(start, end);
-}
-
-/** Removes the indentation shared by every line, keeping paragraphs and nested lists intact. */
-function dedent(lines: string[]): string {
-  const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
-  const indent = Math.min(...indents);
-  return lines
-    .map((line) => line.slice(indent).trimEnd())
-    .join("\n")
-    .replace(/^\n+|\n+$/g, "");
 }
 
 function isFrontmatterStart(lines: string[], index: number): boolean {

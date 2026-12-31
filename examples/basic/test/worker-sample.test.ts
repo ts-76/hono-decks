@@ -506,6 +506,13 @@ describe("sample Worker app", () => {
     expect(html).toContain('style="color:#F97583">const</span>');
     expect(html).toContain('data-filename="worker.ts"');
     expect(html).toContain('data-highlight="2"');
+    expect(html).toContain('<figcaption class="hono-decks-code-caption">labels.tsx</figcaption>');
+    expect(html).toContain("data-hono-decks-code-steps=");
+    expect(html).toContain('<figcaption class="hono-decks-code-caption">src/index.ts</figcaption>');
+    expect(html).toContain("X-Robots-Tag");
+    expect(html).not.toContain("#region");
+    expect(html).toContain('<figure class="hono-decks-diagram"');
+    expect(html).toContain("Serve from a Worker</text>");
     expect(html).toContain('<figcaption class="hono-decks-code-caption">worker.ts</figcaption>');
     expect(html).toContain(":where(.slide pre){max-width:100%;overflow:auto");
     expect(html).toContain(":where(.slide code){font-family:");

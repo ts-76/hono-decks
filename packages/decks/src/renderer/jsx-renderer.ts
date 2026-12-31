@@ -96,6 +96,22 @@ export const builtInSlideComponents = defineSlideComponents({
       ],
     });
   },
+  MermaidDiagram: (props) => {
+    const width = stringProp(props.width) ?? "";
+    const filename = stringProp(props.filename ?? props.title);
+
+    return jsx("figure", {
+      class: "hono-decks-diagram",
+      children: [
+        filename ? jsx("figcaption", { class: "hono-decks-code-caption", children: filename }) : "",
+        jsx("div", {
+          class: "hono-decks-diagram-canvas",
+          style: `width:${/^[\d.]+em$/.test(width) ? width : "100%"}`,
+          dangerouslySetInnerHTML: { __html: stringProp(props.svg) ?? "" },
+        }),
+      ],
+    });
+  },
   EmbedFrame: (props) => {
     const src = stringProp(props.src);
     const provider = stringProp(props.provider)?.trim().toLowerCase();
