@@ -4,7 +4,9 @@
   <img src="assets/icon-512.png" alt="Hono Decks: Hono flame on a stack of presentation slides" width="160" />
 </p>
 
-English | [日本語](https://github.com/ts-76/hono-decks/blob/main/README.ja.md)
+English | [日本語](https://github.com/ts-76/hono-decks/blob/main/README.ja.md) · Preview [EN](https://github.com/ts-76/hono-decks/blob/next/README.md) / [JA](https://github.com/ts-76/hono-decks/blob/next/README.ja.md)
+
+**Stable** (Hono 4 and 5) · [Version guide](https://hono-decks.com/docs/preview?lang=en) · [Signals and `useDeck()` preview](https://hono-decks.com/docs/signals?lang=en) · [Stepped highlights, source files and Mermaid](https://hono-decks.com/docs/authoring?lang=en#code)
 
 This monorepo contains hono-decks, a toolkit for serving MDX slide decks from Hono applications and Cloudflare Workers. The CLI compiles MDX into TypeScript modules, so Workers only load generated modules at runtime.
 
@@ -149,7 +151,7 @@ import { createDecks } from "virtual:hono-decks";
 export const decks = createDecks();
 ```
 
-The Vite plugin triggers a full reload after a successful compile. With either integration, users only need to run the existing `pnpm run dev` command. `hono-decks compile --watch` remains available as a lower-level option for custom tooling.
+Vite preserves the slide position and island state for compatible edits. Changing client code reloads the slide iframe and resets island state. With either integration, users only need to run the existing `pnpm run dev` command. `hono-decks compile --watch` remains available as a lower-level option for custom tooling.
 
 Use `hono-decks compile --config path/to/config.ts` only when the config file has a custom name.
 
@@ -347,7 +349,7 @@ Use the advanced entry only when building a custom source or pipeline.
 - `examples/honox`: inserting the router into HonoX file routes with `virtual:hono-decks/honox`
 - `docs`: documentation site and embedded demo
 - `examples/ogp`: browserless build-time OGP generation with Satori
-- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent pnpm example pinned to published `hono-decks@2.2.0`. Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` inside that directory. The other examples are listed in `pnpm-workspace.yaml`.
+- [`examples/void`](examples/void): deployed Void integration and same-origin iframe; an independent pnpm example pinned to published `hono-decks@2.5.0`. Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and `pnpm run build` inside that directory. The other examples are listed in `pnpm-workspace.yaml`.
 
 In a fresh checkout, run `vp install --frozen-lockfile` and then `vp run build` at the repository root before starting the workspace examples. Basic, Minimal and OGP use `decks/config.ts` for build settings and `decks/index.ts` for runtime options. Run `vp run generate` at the root to compile all three.
 
@@ -426,6 +428,8 @@ export default defineDecksConfig({
   },
 });
 ```
+
+For Void 1.21.1, the Markdown installer in stable 2.6.0 requires Hono `^4.13.26`. For Hono 5, follow the [preview instructions](https://hono-decks.com/docs/preview?lang=en#void).
 
 The Hono Markdown bridge uses `@ts-76/hono-markdown/compiler` and its browser
 runtime. The common package has no Void or Vite dependency.

@@ -473,10 +473,29 @@ describe("HonoX documentation site", () => {
     expect(html).toContain('src="https://honox.hono-decks.com/decks/honox/embed"');
   });
 
+  it.each(locales)("keeps release guidance, examples and API links connected in %s", async (locale) => {
+    const html = async (path: string) => (await app.request(path + "?lang=" + locale)).text();
+    const start = await html("/docs/getting-started");
+    const preview = await html("/docs/preview");
+    const signals = await html("/docs/signals");
+    const api = await html("/api");
+    expect(start).toContain(`href="/docs/preview?lang=${locale}"`);
+    expect(preview).toContain(`href="/docs/signals?lang=${locale}"`);
+    expect(preview).toContain('id="void"');
+    expect(signals).toContain(`href="/api?lang=${locale}#use-deck"`);
+    expect(signals).toContain(`src="/static/preview/signals.html?lang=${locale}"`);
+    expect(signals).toContain(`src="/try/void?lang=${locale}"`);
+    expect(api).toContain('id="use-deck"');
+    expect(api).toContain("Experimental");
+    expect(api).toContain(`href="/docs/signals?lang=${locale}"`);
+  });
+
   it("discovers both languages from MDX and keeps the established public URLs", () => {
-    expect(docsCatalog.pages).toHaveLength(18);
+    const slugs = docsCatalog.navigation("en").map((page) => page.slug);
+    expect(slugs).toEqual(expect.arrayContaining(["preview", "signals", "api"]));
+    expect(docsCatalog.pages).toHaveLength(locales.length * slugs.length);
     for (const locale of locales) {
-      expect(docsCatalog.navigation(locale)).toHaveLength(9);
+      expect(docsCatalog.navigation(locale).map((page) => page.slug)).toEqual(slugs);
       for (const page of docsCatalog.navigation(locale)) {
         expect(getDocument(page.slug, locale)?.page).toBe(page);
         expect(page.headings[0]?.depth).toBe(1);

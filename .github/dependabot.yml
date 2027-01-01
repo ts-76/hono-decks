@@ -4,6 +4,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - /
+      - /docs/preview
       - /examples/minimal
       - /examples/void
       - /fixtures/hono-vite

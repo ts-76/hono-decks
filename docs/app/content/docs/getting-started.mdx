@@ -30,6 +30,8 @@ Compile MDX in your local development or build environment. The Hono app imports
 
 For an existing Hono + Vite or HonoX application, install `hono-decks` and choose its integration. For Void, use the Void command; `--install` installs missing compatible Markdown dependencies using the app's package manager. Review the CLI output if it reports an unsupported configuration or an existing integration.
 
+Stable supports Hono `^4.13.16` and `^5.0.2`. On Void 1.21.1 the `--install` command below requires Hono `^4.13.26` with stable 2.6.0. For Void Markdown on Hono 5 or the experimental `useDeck()` hook, [choose a release channel](/docs/preview?lang=en).
+
 ```sh
 npm install hono-decks
 # Choose one:
@@ -39,7 +41,7 @@ npx hono-decks init --framework void --install
 npm run dev
 ```
 
-Each integration preserves existing scripts and uses `virtual:hono-decks`; `dev` and `build` compile decks in memory. Open the sample URL printed by init, normally `/decks/welcome`. Hono and HonoX start with MDX; Void creates a Markdown sample with an interactive island. For supported versions, optional peer dependencies, and setup limitations, see the [package README](https://github.com/ts-76/hono-decks#readme).
+Each integration preserves existing scripts and uses `virtual:hono-decks`; `dev` and `build` compile decks in memory. Open the sample URL printed by init, normally `/decks/welcome`. Hono and HonoX start with MDX; Void creates a Markdown sample with an interactive island. For supported versions, optional peer dependencies, and setup limitations, see the [package README](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md).
 
 For a Void setup using MDX, see the [Void example](/docs/examples?lang=en#void). This example does not require a Hono Markdown adapter.
 

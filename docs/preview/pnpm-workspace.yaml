@@ -1,0 +1,13 @@
+minimumReleaseAge: 4320
+blockExoticSubdeps: true
+ignoreScripts: true
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
+  "undici@7": 7.30.1
+  "ws@8": 8.23.4
+  "zod@4": 4.6.7
+  "minimatch@10": 11.0.28
+# Exact first-party releases used by the isolated interactive documentation.
+minimumReleaseAgeExclude:
+  - "hono-decks@3.0.0-next.7"
+  - "void-plugin-hono-jsx@0.15.1"

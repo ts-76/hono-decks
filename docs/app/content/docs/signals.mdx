@@ -1,0 +1,61 @@
+---
+title: "Signals and playback"
+description: "Try a Hono 5 counter, control a deck with useDeck(), and submit a Void island form."
+order: 10
+---
+
+# Signals and playback
+
+A counter belongs to one island. The page number and playback state belong to the presentation. Try both in this deck, built with `hono-decks@3.0.0-next.7` and Hono 5.0.6.
+
+<DemoFrame src={"/static/preview/signals.html?lang=en"} title={"Signals · Experimental"} linkLabel={"Open deck"} aspectRatio={16 / 9} openInNewTab />
+
+Increment the counter, go to the next slide and come back. Each slide keeps its own count. Press **Play** to advance every three seconds. A manual move pauses playback.
+
+## Keep a counter in an island
+
+Hono 5 provides `signal()`. You can use it in a client island with stable hono-decks. Follow [the island setup](/docs/authoring?lang=en#components) to register `Counter` on the server with `client: true`. In `components/client/index.tsx`, export the same name.
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { signal } from "hono/jsx/signal"
+
+export function Counter({ initial = 0 }: { initial?: number }) {
+  const count = signal(initial)
+  return <button type="button" onClick={() => count.value++}>Count: {count}</button>
+}
+```
+
+## Control the presentation
+
+[Install the preview](/docs/preview?lang=en) first. Register a `Controls` island like the counter and put it on each slide so that people can pause from any page. Pass signals directly to JSX text or attributes. Read `.value` for a condition or inside an event handler.
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { useDeck } from "hono-decks/client"
+
+export function Controls() {
+  const deck = useDeck()
+  return <div>
+    <progress aria-label="Progress" value={deck.progress} max={1} />
+    <span>{deck.page} / {deck.count}</span>
+    <button disabled={deck.isFirst} onClick={deck.prev}>Back</button>
+    <button disabled={deck.isLast} onClick={() => deck.isPlaying.value ? deck.pause() : deck.play(3000)}>
+      {deck.isPlaying.value ? "Pause" : "Play"}
+    </button>
+    <button disabled={deck.isLast} onClick={deck.next}>Next</button>
+  </div>
+}
+```
+
+`play()` defaults to five seconds. Overview, a hidden tab, a development reload or reaching the last reveal stops playback. It stays paused until you start it again. See [all signals and commands](/api?lang=en#use-deck).
+
+## Submit a Void island form
+
+Submit the empty form, then choose a topic and toggle its preview. Submit again to open the confirmation page. This demo sends only the topic ID and stores nothing.
+
+<DemoFrame src={"/try/void?lang=en"} title={"Void · useIslandForm()"} linkLabel={"Open form"} height={305} openInNewTab />
+
+The form uses `useIslandForm()` from `void-plugin-hono-jsx@0.15.1`. A local signal controls the preview. The Hono endpoint returns a validation error or redirects the frame. This example works independently of the deck preview.
+
+For a full Void Pages app, combine `useForm()` and `useNavigation()`. The [Pages example](https://github.com/ts-76/void-plugin-hono-jsx/tree/main/fixtures/consumer-void-1-hono-5/pages) shows how to disable Save during a request and use `preserveState` to keep a draft across query changes.

@@ -1,0 +1,59 @@
+---
+title: "Stable and preview releases"
+description: "Choose the right hono-decks release for Hono, HonoX or Void."
+order: 9
+---
+
+# Stable and preview releases
+
+Start with `hono-decks@latest` for an ordinary MDX deck. Choose `hono-decks@next` to build [custom playback controls](/docs/signals?lang=en) or use the Void Markdown installer on Hono 5. The preview API can change.
+
+## Choose a version
+
+<div className="channel-matrix">
+
+| Integration | Stable | Preview |
+| --- | --- | --- |
+| hono-decks | `2.6.0` | `3.0.0-next.7` |
+| Hono / HonoX | `^4.13.16` or `^5.0.2` | `^5.0.2` |
+| Hono for Void | `^4.13.26` | `^5.0.3` |
+| Adapter | `^0.14.0` | `^0.15.1` |
+| Compiler | `^0.3.0` | `^0.3.1` |
+| `useDeck()` | Unavailable | Experimental |
+
+</div>
+
+For Void 1.21.1 the Markdown installer adds the `void-plugin-hono-jsx` adapter and the `@ts-76/hono-markdown` compiler.
+
+These are the versions used for this guide. Tags move. Check them before upgrading and use a version number to reproduce the demo.
+
+```sh
+npm view hono-decks dist-tags
+npm install hono-decks@next hono@^5.0.2
+```
+
+For a new integration, follow [Get started](/docs/getting-started?lang=en#framework-init) after installing the package. Skip that page’s install command to keep the preview.
+
+<section id={"void"}>
+
+## Set up Void Markdown on Hono 5
+
+Use an existing Void 1.21.1 app. The demo uses Node 24.22.1, Vite 8.4.6 and Hono 5.0.6. Install the preview locally before running its CLI.
+
+```sh
+npm install hono-decks@3.0.0-next.7 hono@5.0.6
+npx hono-decks init --framework void --install
+npm run dev
+```
+
+The installer adds missing dependencies. Resolve incompatible versions explicitly. Only hono-decks uses the preview channel here. Use the adapter and compiler versions in the table, since their own `@next` tags can point to older Hono 4 builds.
+
+The [Void MDX example](/docs/examples?lang=en#void) uses the Vite integration directly and needs no Markdown adapter. For an existing Void 1.1 or 1.2 app on Hono 4, keep the stable CLI and follow the [compatibility notes](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md).
+
+</section>
+
+## Return to stable
+
+Remove `useDeck()` imports and preview-only controls, then run `npm install hono-decks@latest`. Check any Void dependencies separately before running the installer again. Run your typecheck and build.
+
+[Stable README](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md) · [Preview README](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.md) · [日本語の先行版 README](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.ja.md)

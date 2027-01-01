@@ -1,0 +1,21 @@
+{
+  "name": "hono-decks-docs-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs"
+  },
+  "dependencies": {
+    "hono": "5.0.6",
+    "hono-decks": "3.0.0-next.7",
+    "void": "1.21.1",
+    "void-plugin-hono-jsx": "0.15.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "packageManager": "pnpm@12.21.0"
+}
