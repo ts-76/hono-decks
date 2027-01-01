@@ -18,3 +18,6 @@ dist-dry-run/
 **/.hono-decks/
 /packages/decks/src/server/viewer-bundle.js
 /packages/decks/src/renderer/style-bundle.js
+
+# Isolated preview examples for the docs site
+/docs/public/static/preview/

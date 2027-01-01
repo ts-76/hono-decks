@@ -72,6 +72,14 @@ jobs:
             pnpm --dir "$(dirname "$fixture")" install --frozen-lockfile
           done
       - run: pnpm --dir fixtures/hono-vite exec playwright install --with-deps --no-shell chromium
+      - name: Exercise the published preview in the built documentation Worker
+        run: |
+          pnpm run build:docs
+          (cd docs && exec node node_modules/wrangler/bin/wrangler.js dev --local --port 52768 --ip 127.0.0.1 --inspector-port 0) &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS -o /dev/null http://127.0.0.1:52768/docs/signals
+          node scripts/verify-docs-demos.mjs
       - run: node scripts/verify-vite-init.mjs
       - name: Build the Void example against the candidate and Hono 5
         run: |

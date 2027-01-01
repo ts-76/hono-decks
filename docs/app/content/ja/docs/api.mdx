@@ -177,3 +177,19 @@ HonoアプリやWorkerでは、hono-decksから読み込みます。まず生成
 </APIReference>
 
 </section>
+
+<section id={"use-deck"}>
+
+## useDeck() · Experimental
+
+Hono DOM のスライド内の Island で `hono-decks/client` から `useDeck` を読み込みます。[先行版](/docs/preview?lang=ja)で利用できます。[操作デモを試す](/docs/signals?lang=ja)
+
+- **`page`、`count`、`title`** — 1 始まりのページ番号、総ページ数、現在のタイトル。無題の場合は空文字列。
+- **`progress`** — `page / count`。段階表示を進めても変化しません。
+- **`step`、`stepCount`** — 0 始まりの段階番号と、そのページの段階数。
+- **`isFirst`、`isLast`** — 段階表示を含めた先頭・末尾の判定。
+- **`isPlaying`** — 同じスライド文書内で共有する再生状態。
+
+`next()` と `prev()` は 1 段階または 1 ページ移動します。`goTo(page)` には 1 始まりのページ番号を渡します。`play(intervalMs)` の間隔は 1,000〜2,147,483,647 ミリ秒の整数で、既定値は 5,000 ミリ秒です。範囲外の指定は無視します。`pause()` で停止します。
+
+</section>

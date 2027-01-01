@@ -177,3 +177,19 @@ Filesystem/compiler APIs live in the Node entry, hydration in the client entry, 
 </APIReference>
 
 </section>
+
+<section id={"use-deck"}>
+
+## useDeck() · Experimental
+
+Import `useDeck` from `hono-decks/client` inside a Hono DOM slide island. This API requires the [preview release](/docs/preview?lang=en). [Try the controls](/docs/signals?lang=en).
+
+- **`page`, `count`, `title`** — One-based page, total pages and current title (empty if untitled).
+- **`progress`** — `page / count`. Reveals do not change the fraction.
+- **`step`, `stepCount`** — Zero-based reveal position and number of reveals on this page.
+- **`isFirst`, `isLast`** — At the start or end, including reveals.
+- **`isPlaying`** — Playback state shared within the presentation document.
+
+`next()` and `prev()` move by one reveal or page. `goTo(page)` takes a one-based page number. `play(intervalMs)` accepts an integer from 1,000 to 2,147,483,647 ms and defaults to 5,000 ms. Invalid intervals are ignored. `pause()` stops playback.
+
+</section>

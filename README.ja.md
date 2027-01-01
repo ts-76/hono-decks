@@ -4,7 +4,9 @@
   <img src="assets/icon-512.png" alt="Honoの炎と重なったプレゼンテーションスライドを組み合わせたHono Decksアイコン" width="160" />
 </p>
 
-[English](https://github.com/ts-76/hono-decks/blob/main/README.md) | 日本語
+[English](https://github.com/ts-76/hono-decks/blob/main/README.md) | 日本語 · 先行版 [EN](https://github.com/ts-76/hono-decks/blob/next/README.md) / [JA](https://github.com/ts-76/hono-decks/blob/next/README.ja.md)
+
+**安定版**（Hono 4・5） · [導入と対応バージョン](https://hono-decks.com/docs/preview?lang=ja) · [Signals と `useDeck()` の先行版デモ](https://hono-decks.com/docs/signals?lang=ja) · [コードの段階表示・ファイル読み込み・Mermaid](https://hono-decks.com/docs/authoring?lang=ja#code)
 
 Hono / Cloudflare Workers で MDX の slide deck を配信するための monorepo です。MDX は CLI で TypeScript module に変換され、Worker は生成済み module だけを読み込みます。
 
@@ -149,7 +151,7 @@ import { createDecks } from "virtual:hono-decks";
 export const decks = createDecks();
 ```
 
-Vite pluginはcompile成功後にfull reloadを通知します。どちらも利用者が実行するコマンドは既存の `pnpm run dev` だけです。`hono-decks compile --watch` は独自ツールへ組み込む場合の低レベルな選択肢として残しています。
+Viteでは、対応する編集なら表示位置とIslandの状態を保って更新します。クライアントコードの変更時などは表示用iframeを再読み込みし、Islandの状態を初期化します。どちらも利用者が実行するコマンドは既存の `pnpm run dev` だけです。`hono-decks compile --watch` は独自ツールへ組み込む場合の低レベルな選択肢として残しています。
 
 config を別名にした場合だけ `hono-decks compile --config path/to/config.ts` を使います。
 
@@ -347,7 +349,7 @@ advanced entry は独自 source や独自 pipeline を作る場合に限定し�
 - `examples/honox`: `virtual:hono-decks/honox` で HonoX の file route に router を追加
 - `docs`: ドキュメントサイトと埋め込みデモ
 - `examples/ogp`: Satori による browserless な build-time OGP 生成
-- [examples/void](examples/void) は npm 公開版の hono-decks 2.2.0 と Hono 4 を使います。PR の CI では公開予定のパッケージと Hono 5 の組み合わせも検証します。
+- [examples/void](examples/void) は npm 公開版の hono-decks 2.5.0 と Hono 4 を使います。PR の CI では公開予定のパッケージと Hono 5 の組み合わせも検証します。
 
 初回はリポジトリのルートで `vp install --frozen-lockfile`、`vp run build` の順に実行してください。Basic、Minimal、OGP は `decks/config.ts` にビルド設定を、`decks/index.ts` に実行時の設定を置きます。ルートで `vp run generate` を実行すると、3つのサンプルをまとめてコンパイルできます。
 
@@ -424,6 +426,8 @@ export default defineDecksConfig({
   },
 });
 ```
+
+Void 1.21.1 の Markdown 自動導入では、安定版 2.6.0 は Hono `^4.13.26` を前提とします。Hono 5 では[先行版の手順](https://hono-decks.com/docs/preview?lang=ja#void)を確認してください。
 
 このブリッジは共通の `@ts-76/hono-markdown` を利用します。共通パッケージはVoid・Viteに依存しません。
 

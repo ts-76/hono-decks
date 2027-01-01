@@ -1,0 +1,61 @@
+---
+title: "Signals と自動再生"
+description: "Hono 5 のカウンター、useDeck() によるスライド操作、Void のフォーム送信を試せます。"
+order: 10
+---
+
+# Signals と自動再生
+
+カウントは各スライドの Island が持ち、ページ番号と再生状態はスライド全体で共有します。`hono-decks@3.0.0-next.7` と Hono 5.0.6 で作ったデモで違いを試してみましょう。
+
+<DemoFrame src={"/static/preview/signals.html?lang=ja"} title={"Signals · 実験的機能"} linkLabel={"スライドを開く"} aspectRatio={16 / 9} openInNewTab />
+
+カウントを増やして次のページへ進み、元のページに戻ってみてください。ページごとにカウントが残ります。**再生**を押すと3秒ごとに進み、手動で移動すると停止します。
+
+## Island にカウントを持たせる
+
+Hono 5 の `signal()` は安定版の hono-decks でもクライアント側で使えます。[Island の設定](/docs/authoring?lang=ja#components)に沿ってサーバー側で `Counter` に `client: true` を指定し、`components/client/index.tsx` から同じ名前でエクスポートします。
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { signal } from "hono/jsx/signal"
+
+export function Counter({ initial = 0 }: { initial?: number }) {
+  const count = signal(initial)
+  return <button type="button" onClick={() => count.value++}>カウント: {count}</button>
+}
+```
+
+## スライドを操作する
+
+先に[先行版を導入](/docs/preview?lang=ja)してください。カウンターと同じ手順で `Controls` を Island として登録し、どのページからでも停止できるよう各スライドに置きます。JSX のテキストや属性には Signal を直接渡せます。条件分岐やイベント処理では `.value` で現在値を読みます。
+
+```tsx
+/** @jsxImportSource hono/jsx/dom */
+import { useDeck } from "hono-decks/client"
+
+export function Controls() {
+  const deck = useDeck()
+  return <div>
+    <progress aria-label="進捗" value={deck.progress} max={1} />
+    <span>{deck.page} / {deck.count}</span>
+    <button disabled={deck.isFirst} onClick={deck.prev}>前へ</button>
+    <button disabled={deck.isLast} onClick={() => deck.isPlaying.value ? deck.pause() : deck.play(3000)}>
+      {deck.isPlaying.value ? "停止" : "再生"}
+    </button>
+    <button disabled={deck.isLast} onClick={deck.next}>次へ</button>
+  </div>
+}
+```
+
+`play()` の既定の間隔は5秒です。一覧表示への切り替え、タブの非表示、開発時の再読み込み、最後の段階への到達で停止します。自動では再開しません。[状態と操作の一覧](/api?lang=ja#use-deck)も参照してください。
+
+## Void のフォームを送信する
+
+未選択のまま送信した後、テーマを選び、プレビューを切り替えてみてください。もう一度送信すると確認画面に移ります。送信するのはテーマの ID だけで、サーバーには保存しません。
+
+<DemoFrame src={"/try/void?lang=ja"} title={"Void · useIslandForm()"} linkLabel={"フォームを開く"} height={305} openInNewTab />
+
+このフォームは `void-plugin-hono-jsx@0.15.1` の `useIslandForm()` を使います。プレビューの開閉はローカルの Signal が管理します。Hono が入力エラーを返すか、確認画面にリダイレクトします。この例だけを試す場合、hono-decks の先行版は不要です。
+
+Void Pages では `useForm()` と `useNavigation()` を組み合わせます。[Pages の実装例](https://github.com/ts-76/void-plugin-hono-jsx/tree/main/fixtures/consumer-void-1-hono-5/pages)では、通信中に保存ボタンを無効にし、クエリ変更時に `preserveState` で入力を保持しています。

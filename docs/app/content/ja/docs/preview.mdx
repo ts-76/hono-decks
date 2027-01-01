@@ -1,0 +1,59 @@
+---
+title: "安定版と先行版の選び方"
+description: "Hono、HonoX、Voidのバージョンと使いたい機能に合わせて導入方法を選びます。"
+order: 9
+---
+
+# 安定版と先行版の選び方
+
+通常の MDX スライドには `hono-decks@latest` を使います。[自動再生ボタンを作る](/docs/signals?lang=ja)場合や、Hono 5 で Void の Markdown 設定を自動化する場合は `hono-decks@next` を選びます。先行版の API は変更される可能性があります。
+
+## 対応バージョン
+
+<div className="channel-matrix">
+
+| 組み合わせ | 安定版 | 先行版 |
+| --- | --- | --- |
+| hono-decks | `2.6.0` | `3.0.0-next.7` |
+| Hono / HonoX | `^4.13.16` または `^5.0.2` | `^5.0.2` |
+| Void 用 Hono | `^4.13.26` | `^5.0.3` |
+| アダプター | `^0.14.0` | `^0.15.1` |
+| コンパイラー | `^0.3.0` | `^0.3.1` |
+| `useDeck()` | 未対応 | 実験的に対応 |
+
+</div>
+
+Void 1.21.1 の Markdown 自動導入では、CLI がアダプター `void-plugin-hono-jsx` とコンパイラー `@ts-76/hono-markdown` を追加します。
+
+表はこのガイドで対象にしたバージョンです。タグの参照先は変わるため、更新前に確認してください。デモと同じ環境を再現するにはバージョン番号を指定します。
+
+```sh
+npm view hono-decks dist-tags
+npm install hono-decks@next hono@^5.0.2
+```
+
+初めて導入する場合は、インストール後に[アプリに合った初期設定](/docs/getting-started?lang=ja#framework-init)へ進んでください。先行版を維持するため、リンク先のインストールコマンドは省きます。
+
+<section id={"void"}>
+
+## Hono 5 で Void の Markdown を使う
+
+Void 1.21.1 の既存アプリで、先行版をローカルに導入してから CLI を実行します。デモでは Node 24.22.1、Vite 8.4.6、Hono 5.0.6 を使っています。
+
+```sh
+npm install hono-decks@3.0.0-next.7 hono@5.0.6
+npx hono-decks init --framework void --install
+npm run dev
+```
+
+CLI は不足している依存関係を追加します。互換性のないバージョンが入っている場合は個別に更新してください。先行版を選ぶのは hono-decks だけです。アダプターとコンパイラーの `@next` は Hono 4 用の旧版を指すことがあるため、表のバージョンを使います。
+
+[Void の MDX サンプル](/docs/examples?lang=ja#void)は Vite で直接組み込むため、Markdown アダプターは不要です。Hono 4 で Void 1.1 または 1.2 を使い続ける場合は安定版の CLI を選び、[互換性の説明](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.ja.md)を確認してください。
+
+</section>
+
+## 安定版に戻す
+
+`useDeck()` の import と先行版専用の操作ボタンを取り除き、`npm install hono-decks@latest` を実行します。Void の自動導入を再実行する場合は依存関係を個別に確認してください。最後に型チェックとビルドを実行します。
+
+[安定版 README](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.ja.md) · [先行版 README](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.ja.md) · [English preview README](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.md)

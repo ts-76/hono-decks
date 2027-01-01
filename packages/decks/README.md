@@ -1,6 +1,8 @@
 # hono-decks
 
-English | [日本語](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.ja.md)
+English | [日本語](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.ja.md) · Preview [EN](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.md) / [JA](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.ja.md)
+
+**Stable** (Hono 4 and 5) · [Version guide](https://hono-decks.com/docs/preview?lang=en) · [Signals and `useDeck()` preview](https://hono-decks.com/docs/signals?lang=en) · [Stepped highlights, source files and Mermaid](https://hono-decks.com/docs/authoring?lang=en#code)
 
 hono-decks serves MDX slide decks from Hono applications and Cloudflare Workers. It compiles MDX into TypeScript modules at build time, so the Worker runtime does not load the filesystem or the compiler.
 
@@ -74,6 +76,8 @@ and explicit `ROUTES` are preserved.
 Both modes accept `--config config/slides.ts`.
 
 ## Void: use your existing dev and build commands
+
+For Void 1.21.1, the Markdown installer in stable 2.6.0 requires Hono `^4.13.26`. For Hono 5, follow the [preview instructions](https://hono-decks.com/docs/preview?lang=en#void).
 
 In an existing Void app, install hono-decks and a compatible Hono Markdown
 adapter, then initialize once:

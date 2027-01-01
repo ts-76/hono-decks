@@ -1,6 +1,8 @@
 # hono-decks
 
-[English](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md) | 日本語
+[English](https://github.com/ts-76/hono-decks/blob/main/packages/decks/README.md) | 日本語 · 先行版 [EN](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.md) / [JA](https://github.com/ts-76/hono-decks/blob/next/packages/decks/README.ja.md)
+
+**安定版**（Hono 4・5） · [導入と対応バージョン](https://hono-decks.com/docs/preview?lang=ja) · [Signals と `useDeck()` の先行版デモ](https://hono-decks.com/docs/signals?lang=ja) · [コードの段階表示・ファイル読み込み・Mermaid](https://hono-decks.com/docs/authoring?lang=ja#code)
 
 Hono と Cloudflare Workers 上で MDX のスライドを配信するためのライブラリです。ビルド時に MDX を TypeScript module へ変換し、Worker runtime ではファイルシステムや compiler を読み込みません。
 
@@ -74,6 +76,8 @@ HonoX の公開 `ROUTES` API にデッキの router を追加します。その�
 `--config config/slides.ts` で設定ファイルの場所を変えることもできます。
 
 ## Void：通常の dev／build で使う
+
+Void 1.21.1 の Markdown 自動導入では、安定版 2.6.0 は Hono `^4.13.26` を前提とします。Hono 5 では[先行版の手順](https://hono-decks.com/docs/preview?lang=ja#void)を確認してください。
 
 既存の Void アプリに hono-decks と対応する Hono Markdown アダプターを
 インストールし、初回だけ `init` を実行します。

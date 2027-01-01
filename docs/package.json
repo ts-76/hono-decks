@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --dir ../packages/decks run build -- --clean=false && vp dev",
-    "build": "pnpm --dir ../packages/decks run build && vp build --mode client && vp build",
+    "dev": "pnpm run build:demos && pnpm --dir ../packages/decks run build -- --clean=false && vp dev",
+    "build": "pnpm run build:demos && pnpm --dir ../packages/decks run build && node check-docs.mjs && vp build --mode client && vp build",
     "deploy": "pnpm run build && wrangler deploy",
     "preview": "wrangler dev",
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run build"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run build",
+    "build:demos": "pnpm --dir preview install --frozen-lockfile && pnpm --dir preview run build"
   },
   "dependencies": {
     "hono": "5.0.6",

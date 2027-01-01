@@ -47,6 +47,22 @@
     font-family: var(--docs-code-font);
     white-space: nowrap;
   }
+  .channel-matrix table {
+    min-width: 0;
+  }
+  @media (max-width: 540px) {
+    .channel-matrix table {
+      table-layout: fixed;
+    }
+    .channel-matrix :is(th, td) {
+      padding-inline: var(--docs-space-xs);
+      overflow-wrap: anywhere;
+    }
+    .channel-matrix code {
+      font-size: 0.75rem;
+      white-space: normal;
+    }
+  }
   .mobile-page-nav {
     display: none;
   }
